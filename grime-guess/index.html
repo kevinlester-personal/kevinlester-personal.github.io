@@ -533,7 +533,7 @@ html,body{margin:0;height:100%;background:#d7f5ee;overflow:hidden;overscroll-beh
       this.tempo = o.tempo || 104; this.mood = o.mood || 'bright'; this.seed = o.seed || 1; this.sfxOn = true; this.musicOn = true; this.playing = false;
     }
     unlock() {
-      if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume().catch(() => {}); return; }
+      if (this.ac) { if (this.ac.state !== 'running') this.ac.resume().catch(() => {}); return; } // also after a phone call, which leaves it "interrupted" on an iPhone
       const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return;
       try {
         this.ac = new AC(); this.master = this.ac.createDynamicsCompressor(); this.master.connect(this.ac.destination);
@@ -1591,7 +1591,7 @@ html,body{margin:0;height:100%;background:#d7f5ee;overflow:hidden;overscroll-beh
       on(root, 'resize', () => this.resize());
       if (root.ResizeObserver) { const seen = new root.ResizeObserver(() => this.measure()); for (const n of [this.ui.top, this.ui.playBtn, this.ui.hud, this.ui.boosts]) if (n) seen.observe(n); } // the picture always fits between the buttons, even when they appear late
       on(this.el, 'click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const L = this.layers.find(l => l.n.contains(b)), f = L ? L.o.on[b.dataset.do] : this[b.dataset.do]; this.sound.unlock(); this.sfx('tap'); this.haptic('light'); if (f) f.call(this, b.dataset, L); });
-      on(root, 'pointerdown', () => this.sound.unlock(), { passive: true });
+      for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) on(root, e, () => this.sound.unlock(), { passive: true }); // an iPhone allows sound only once the finger is lifted
       const at = e => { const r = this.cv.getBoundingClientRect(); return [(e.clientX - r.left - this.ox) / this.scale, (e.clientY - r.top) / this.scale]; };
       const live = () => this.view === 'play' && this.round && !this.paused && !this.auto;
       on(this.cv, 'pointerdown', e => { if (this.finger !== undefined && this.finger !== e.pointerId) return; this.finger = e.pointerId; try { this.cv.setPointerCapture(e.pointerId); } catch (x) { /* a synthetic pointer */ } if (live()) { this.round.down(...at(e)); this.touch(); } });
