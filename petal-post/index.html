@@ -1202,7 +1202,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       this.skin = o.skin || {}; this.pal = GF.skinned(this.spec.look.palette, this.skin); this.colors = this.pal.pieces;
       this.score = 0; this.coins = 0; this.time = 0; this.over = false; this.result = null; this.goalText = ''; this.goalPart = null; this.touched = false; this.revived = 0;
       this.onEnd = o.onEnd || (() => {}); this.onCount = o.onCount || (() => {}); this.best = o.best || 0; this.boostersOn = o.boosters || [];
-      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.onShare = o.onShare; this.gift = o.gift || '';
+      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.gift = o.gift || '';
       this.state = this.def.start(this) || {};
     }
     /* How hard it is right now, 0 to 1. Levels climb slowly; endless games climb with time. */
@@ -1217,8 +1217,6 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     haptic(kind = 'light') { this.buzz(kind); }
     /* Ask the player to type something short. The answer goes to done(text), or null when they skip it or nobody is there to type. */
     ask(o, done) { if (this.onAsk) this.onAsk(o, done); else done(null); }
-    /* Share a line of text with a small code, which arrives as g.gift when a friend opens the link. */
-    share(text, code) { if (this.onShare) this.onShare(text, code); }
     after(ms, fn) { return this.clock.after(ms, fn); }
     tween(o, to, ms, how, done) { return this.clock.tween(o, to, ms, how, done); }
     win(o = {}) { this.end(true, o); }
@@ -1227,7 +1225,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       if (this.over) return;
       this.over = true;
       const stars = o.stars ?? (won ? 3 : this.mode === 'levels' ? 0 : this.best && this.score >= this.best ? 3 : this.score >= this.best * 0.6 ? 2 : 1);
-      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', day: this.day, visit: this.visit };
+      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', send: o.send || '', day: this.day, visit: this.visit };
       this.sfx(won ? 'win' : 'lose'); this.haptic(won ? 'success' : 'heavy');
       if (won) this.fx.confetti(this.W, this.H, this.colors);
       this.onEnd(this.result);
@@ -1736,7 +1734,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     /* ---------- playing ---------- */
     makeRound(o) {
       const s = this.meta.s;
-      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), onShare: (text, code) => this.shareText(text, code), ...o });
+      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
     }
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
@@ -1823,11 +1821,10 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
         on: { ok: (d, l) => l.close(l.box.querySelector('input').value.trim() || null), skip: (d, l) => l.close(null) }, onClose: v => { this.paused = false; done(v || null); } });
       const f = L.box.querySelector('input'); f.addEventListener('keydown', e => { if (e.key === 'Enter') L.close(f.value.trim() || null); e.stopPropagation(); });
     }
-    async shareText(text, code) { const how = await this.pf.share(text, code ? '#g=' + code : ''); this.track('share', { how }); if (how === 'copied') this.toast('Copied, ready to paste', 'share'); }
     async shareScore(res) {
       const levels = res.mode === 'levels', G = this.spec.name, stars = some(res.stars, 'star'), text = res.day ? `${this.spec.challenge.name}, ${new Date(res.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}: ${levels ? stars : num(res.score) + ' points'} in ${G}. Everyone gets the same one. Can you beat me?`
         : res.share ? res.share : levels ? (res.won ? `I cleared level ${res.level} of ${G} with ${stars}. Can you?` : `Level ${res.level} of ${G} beat me. Can you clear it?`) : `I scored ${num(res.score)} in ${G}. Can you beat it?`;
-      const code = res.day ? '#d' : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
+      const code = res.day ? '#d' : res.send ? '#g=' + res.send : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
       if (how === 'copied') this.toast('Copied, ready to paste', 'share'); else if (how === 'unavailable') this.toast('Sharing is not available here', 'share');
     }
     /* What a shared link opens: #c=score.seed the same round with a score to beat, #l=12 one level, #d today's challenge, #g=code a gift. */
@@ -2034,8 +2031,9 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       const child = (x, y) => { const f = {}; for (const q of KEYS) f[q] = rng.chance(0.5) ? x[q] : y[q]; const lucky = rng.chance(g.tune('mutation', 0.1)); if (lucky) { const q = rng.pick(['a', 'b', 's', 'p', 'n']); f[q] = any()[q]; } return { f, lucky }; };
       const sow = (i, to) => { const slot = to === undefined ? s.pots.findIndex(p => !p) : to; if (slot < 0 || s.pots[slot] || !s.seeds[i]) { g.sfx('tick'); return false; } s.pots[slot] = { f: s.seeds.splice(i, 1)[0], t: 0 }; g.sfx('place', slot); g.haptic('light'); g.fx.burst(cx(slot), cy(slot), { n: 6, color: '#8a5a3a', speed: 90, size: 3 }); return true; };
       const breed = (a, b) => { if (!ripe(s.pots[a]) || !ripe(s.pots[b]) || a === b) return false; const room = 5 - s.seeds.length; if (room <= 0) { g.fx.float(180, ty - 14, 'The seed tray is full', { size: 17 }); g.sfx('bad'); return false; } for (let i = 0; i < Math.min(3, room); i++) { const c = child(s.pots[a].f, s.pots[b].f); s.seeds.push(c.f); if (c.lucky) { g.fx.float(sx(s.seeds.length - 1), ty - 10, 'Mutation', { size: 16, color: '#fff2a8' }); g.sfx('coin'); } } g.sfx('merge', 3); g.haptic('medium'); g.count('breed'); g.fx.burst(cx(b), cy(b) - 60, { n: 16, shape: 'heart', color: '#ff86b4', speed: 150, size: 6 }); s.pots[a].kiss = s.pots[b].kiss = 1; return true; };
-      const give = (i, o) => { const p = s.pots[i], q = orders[o]; if (!ripe(p) || q.done) return false; const b = ow(o); if (!fits(p.f, q)) { g.sfx('bad'); g.fx.float(b.x + 56, b.y + 110, `${hits(p.f, q)} of ${Object.keys(q.want).length} right`, { size: 17 }); return false; } q.done = 1; q.f = p.f; keep.seed = code(p.f); s.pots[i] = null; g.sfx('good'); g.sfx('merge', 5); g.haptic('success'); g.count('order'); g.coin(4 + Object.keys(q.want).length, b.x + 56, b.y + 60); g.fx.burst(b.x + 56, b.y + 50, { n: 20, shape: 'star', color: '#ffd86b', speed: 220, size: 6 }); tell(); if (orders.every(z => z.done)) { s.done = true; const last = q.f; g.after(900, () => g.win({ stars: s.left > day * 0.45 ? 3 : s.left > day * 0.18 ? 2 : 1, why: `${GF.some(Object.keys(book).length, 'kind')} in your flower book`, share: `I grew a ${title(last)}. Plant one of its seeds:` })); } return true; };
-      tell(); return {
+      const give = (i, o) => { const p = s.pots[i], q = orders[o]; if (!ripe(p) || q.done) return false; const b = ow(o); if (!fits(p.f, q)) { g.sfx('bad'); g.fx.float(b.x + 56, b.y + 110, `${hits(p.f, q)} of ${Object.keys(q.want).length} right`, { size: 17 }); return false; } q.done = 1; q.f = p.f; keep.seed = code(p.f); s.pots[i] = null; g.sfx('good'); g.sfx('merge', 5); g.haptic('success'); g.count('order'); g.coin(4 + Object.keys(q.want).length, b.x + 56, b.y + 60); g.fx.burst(b.x + 56, b.y + 50, { n: 20, shape: 'star', color: '#ffd86b', speed: 220, size: 6 }); tell(); if (orders.every(z => z.done)) { s.done = true; const last = q.f; g.after(900, () => g.win({ stars: s.left > day * 0.45 ? 3 : s.left > day * 0.18 ? 2 : 1, why: `${GF.some(Object.keys(book).length, 'kind')} in your flower book`, share: `I grew a ${title(last)}. I am sending you one of its seeds. Will you plant it?`, send: code(last) })); } return true; };
+      tell(); if (friend) g.after(900, () => { g.sfx('claim'); g.fx.float(180, ty - 14, `Your friend sent a ${title(friend)}`, { size: 16, life: 3 }); g.fx.burst(sx(0), ty + 26, { n: 14, shape: 'heart', color: '#ff86b4', speed: 120, size: 5 }); });
+      return {
         update(dt) { if (!s.done) { s.left -= dt; if (s.left <= 0) { s.left = 0; g.lose({ why: 'Sunset came before the last order' }); return; } } s.pots.forEach((p, i) => { if (!p) return; const was = p.t; p.t += dt * (s.rain > 0 ? 3 : 1); p.kiss = Math.max(0, (p.kiss || 0) - dt * 1.6); if (was < grow && p.t >= grow) { g.sfx('pop', i); g.fx.ring(cx(i), cy(i) - 60, { to: 40, color: HUES[p.f.a][1] }); const key = `${p.f.s}${p.f.a}${p.f.p}`; if (!book[key]) { book[key] = 1; g.count('kind'); g.fx.float(cx(i), cy(i) - 84, title(p.f), { size: 15, life: 1.5 }); } } }); s.rain = Math.max(0, (s.rain || 0) - dt); tell();
           /* The bee brings a wild seed now and then. If a gene that an order needs has died out, the bee brings it back. */
           s.bee = (s.bee === undefined ? 7 : s.bee) - dt; if (s.bee <= 0 && s.seeds.length < 5 && !s.done) { s.bee = g.tune('beeSeconds', [8, 11]); const f = any(), all = [...s.pots.filter(Boolean).map(p => p.f), ...s.seeds]; for (const o of orders) if (!o.done) for (const q of Object.keys(o.want)) if (!all.some(z => z[q] === o.want[q])) f[q] = o.want[q]; s.seeds.push(f); s.buzz = 1; g.sfx('claim'); g.fx.float(sx(s.seeds.length - 1), ty - 12, 'Wild seed', { size: 15 }); } s.buzz = Math.max(0, (s.buzz || 0) - dt * 0.7); },

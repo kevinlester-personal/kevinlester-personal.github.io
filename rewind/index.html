@@ -1202,7 +1202,7 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
       this.skin = o.skin || {}; this.pal = GF.skinned(this.spec.look.palette, this.skin); this.colors = this.pal.pieces;
       this.score = 0; this.coins = 0; this.time = 0; this.over = false; this.result = null; this.goalText = ''; this.goalPart = null; this.touched = false; this.revived = 0;
       this.onEnd = o.onEnd || (() => {}); this.onCount = o.onCount || (() => {}); this.best = o.best || 0; this.boostersOn = o.boosters || [];
-      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.onShare = o.onShare; this.gift = o.gift || '';
+      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.gift = o.gift || '';
       this.state = this.def.start(this) || {};
     }
     /* How hard it is right now, 0 to 1. Levels climb slowly; endless games climb with time. */
@@ -1217,8 +1217,6 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
     haptic(kind = 'light') { this.buzz(kind); }
     /* Ask the player to type something short. The answer goes to done(text), or null when they skip it or nobody is there to type. */
     ask(o, done) { if (this.onAsk) this.onAsk(o, done); else done(null); }
-    /* Share a line of text with a small code, which arrives as g.gift when a friend opens the link. */
-    share(text, code) { if (this.onShare) this.onShare(text, code); }
     after(ms, fn) { return this.clock.after(ms, fn); }
     tween(o, to, ms, how, done) { return this.clock.tween(o, to, ms, how, done); }
     win(o = {}) { this.end(true, o); }
@@ -1227,7 +1225,7 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
       if (this.over) return;
       this.over = true;
       const stars = o.stars ?? (won ? 3 : this.mode === 'levels' ? 0 : this.best && this.score >= this.best ? 3 : this.score >= this.best * 0.6 ? 2 : 1);
-      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', day: this.day, visit: this.visit };
+      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', send: o.send || '', day: this.day, visit: this.visit };
       this.sfx(won ? 'win' : 'lose'); this.haptic(won ? 'success' : 'heavy');
       if (won) this.fx.confetti(this.W, this.H, this.colors);
       this.onEnd(this.result);
@@ -1736,7 +1734,7 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
     /* ---------- playing ---------- */
     makeRound(o) {
       const s = this.meta.s;
-      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), onShare: (text, code) => this.shareText(text, code), ...o });
+      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
     }
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
@@ -1823,11 +1821,10 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
         on: { ok: (d, l) => l.close(l.box.querySelector('input').value.trim() || null), skip: (d, l) => l.close(null) }, onClose: v => { this.paused = false; done(v || null); } });
       const f = L.box.querySelector('input'); f.addEventListener('keydown', e => { if (e.key === 'Enter') L.close(f.value.trim() || null); e.stopPropagation(); });
     }
-    async shareText(text, code) { const how = await this.pf.share(text, code ? '#g=' + code : ''); this.track('share', { how }); if (how === 'copied') this.toast('Copied, ready to paste', 'share'); }
     async shareScore(res) {
       const levels = res.mode === 'levels', G = this.spec.name, stars = some(res.stars, 'star'), text = res.day ? `${this.spec.challenge.name}, ${new Date(res.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}: ${levels ? stars : num(res.score) + ' points'} in ${G}. Everyone gets the same one. Can you beat me?`
         : res.share ? res.share : levels ? (res.won ? `I cleared level ${res.level} of ${G} with ${stars}. Can you?` : `Level ${res.level} of ${G} beat me. Can you clear it?`) : `I scored ${num(res.score)} in ${G}. Can you beat it?`;
-      const code = res.day ? '#d' : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
+      const code = res.day ? '#d' : res.send ? '#g=' + res.send : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
       if (how === 'copied') this.toast('Copied, ready to paste', 'share'); else if (how === 'unavailable') this.toast('Sharing is not available here', 'share');
     }
     /* What a shared link opens: #c=score.seed the same round with a score to beat, #l=12 one level, #d today's challenge, #g=code a gift. */
@@ -2044,7 +2041,7 @@ html,body{margin:0;height:100%;background:#0c2a20;overflow:hidden;overscroll-beh
       const s = { t: L, bat: full, full, strikes: 0, max: 2, sel: null, over: false, drag: false, vel: 0, glitch: 0, stamp: null, bot: { lo: 0, hi: L, wait: 0.7 }, seenGone: true, last: 0, warn: 0, intro: 1 }, isDark = t => gaps.some(q => t > q[0] && t < q[1]), bar = { x: 26, y: g.bottom - 62, w: 308 };
       const here = () => out.map(p => ({ p, ...pose(p, s.t) })).sort((a, b) => a.y - b.y); g.goal(`Who took the ${NAMES[item]}?`);
       const wind = d => { const was = s.t; s.t = clamp(s.t + d, 0, L); s.vel = d; s.glitch = Math.min(1, s.glitch + Math.abs(d) * 0.35); if (Math.floor(was * 2) !== Math.floor(s.t * 2)) { g.sfx('tick'); g.haptic('light'); } s.sel = null; if (was >= T && s.t < T && !s.found) { s.found = true; g.sfx('good'); g.fx.float(st[0], st[1] - 60 * z, 'There it is', { size: 20 }); } };
-      const accuse = p => { if (s.over) return; s.sel = null; const off = Math.abs(s.t - T); if (p.thief && off <= win + 0.05) { s.over = true; s.stamp = { t: 0, text: 'Caught', ok: true, p }; g.sfx('win'); g.haptic('success'); g.count('case'); g.fx.confetti(g.W, g.H, g.colors); const q = s.bat / s.full, stars = q > 0.55 ? 3 : q > 0.25 ? 2 : 1; g.add(Math.round(100 + q * 200), 180, B.y + 60); g.after(1900, () => g.win({ stars, why: `${p.who.n} took the ${NAMES[item]} at ${clock(T)}`, share: `Case ${g.level}: ${p.who.n.toLowerCase()} took the ${NAMES[item]}. I had ${Math.round(q * 100)}% battery left. Can you spot it faster?` })); return; } if (p.thief) { s.bat = Math.max(1, s.bat - 2); s.stamp = { t: 0, text: 'Right face, wrong moment', soft: true }; g.sfx('bad'); return; } s.strikes++; s.stamp = { t: 0, text: 'Not guilty' }; g.sfx('bad'); g.haptic('heavy'); g.fx.shake(8, 0.3); if (s.strikes >= s.max) { s.over = true; const q = out.find(o => o.thief); g.after(1100, () => g.lose({ why: `It was ${q.who.n.toLowerCase()}, at ${clock(T)}`, share: `Case ${g.level} beat me. Can you see who took the ${NAMES[item]}?` })); } };
+      const accuse = p => { if (s.over) return; s.sel = null; const off = Math.abs(s.t - T); if (p.thief && off <= win + 0.05) { s.over = true; s.stamp = { t: 0, text: 'Caught', ok: true, p }; g.sfx('win'); g.haptic('success'); g.count('case'); g.fx.confetti(g.W, g.H, g.colors); const q = s.bat / s.full, stars = q > 0.55 ? 3 : q > 0.25 ? 2 : 1; g.add(Math.round(100 + q * 200), 180, B.y + 60); g.after(1900, () => g.win({ stars, why: `${p.who.n} took the ${NAMES[item]} at ${clock(T)}`, share: `Case ${g.level} solved with ${Math.round(q * 100)}% battery left. Can you see who took the ${NAMES[item]}?` })); return; } if (p.thief) { s.bat = Math.max(1, s.bat - 2); s.stamp = { t: 0, text: 'Right face, wrong moment', soft: true }; g.sfx('bad'); return; } s.strikes++; s.stamp = { t: 0, text: 'Not guilty' }; g.sfx('bad'); g.haptic('heavy'); g.fx.shake(8, 0.3); if (s.strikes >= s.max) { s.over = true; const q = out.find(o => o.thief); g.after(1100, () => g.lose({ why: `It was ${q.who.n.toLowerCase()}, at ${clock(T)}`, share: `Case ${g.level} beat me. Can you see who took the ${NAMES[item]}?` })); } };
       const clock = t => `00:${String(Math.floor(t)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`, btn = { x: 60, y: B.y + B.h - 54, w: 240, h: 44 };
       return {
         update(dt) { s.intro = Math.max(0, s.intro - dt); s.glitch = Math.max(0, s.glitch - dt * 2.4); if (s.stamp && (s.stamp.t += dt) > 1.3 && !s.stamp.ok) s.stamp = null; if (s.over) { if (s.stamp && s.stamp.ok) s.t = T - 0.5 + (s.stamp.t % 1.2) * 0.9; return; } if (s.drag) { s.bat -= dt; if (s.bat < 6 && Math.floor(s.bat * 2) !== s.warn) { s.warn = Math.floor(s.bat * 2); g.sfx('bad'); } if (s.bat <= 0) { s.bat = 0; s.over = true; s.drag = false; s.stamp = { t: 0, text: 'Battery flat' }; g.sfx('lose'); g.after(1000, () => g.lose({ why: 'The camera battery ran out', share: `The battery died on case ${g.level}. Can you find who took the ${NAMES[item]}?` })); } } },

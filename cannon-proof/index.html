@@ -1202,7 +1202,7 @@ html,body{margin:0;height:100%;background:#d6f3ff;overflow:hidden;overscroll-beh
       this.skin = o.skin || {}; this.pal = GF.skinned(this.spec.look.palette, this.skin); this.colors = this.pal.pieces;
       this.score = 0; this.coins = 0; this.time = 0; this.over = false; this.result = null; this.goalText = ''; this.goalPart = null; this.touched = false; this.revived = 0;
       this.onEnd = o.onEnd || (() => {}); this.onCount = o.onCount || (() => {}); this.best = o.best || 0; this.boostersOn = o.boosters || [];
-      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.onShare = o.onShare; this.gift = o.gift || '';
+      this.keep = o.keep || {}; this.onAsk = o.onAsk; this.gift = o.gift || '';
       this.state = this.def.start(this) || {};
     }
     /* How hard it is right now, 0 to 1. Levels climb slowly; endless games climb with time. */
@@ -1217,8 +1217,6 @@ html,body{margin:0;height:100%;background:#d6f3ff;overflow:hidden;overscroll-beh
     haptic(kind = 'light') { this.buzz(kind); }
     /* Ask the player to type something short. The answer goes to done(text), or null when they skip it or nobody is there to type. */
     ask(o, done) { if (this.onAsk) this.onAsk(o, done); else done(null); }
-    /* Share a line of text with a small code, which arrives as g.gift when a friend opens the link. */
-    share(text, code) { if (this.onShare) this.onShare(text, code); }
     after(ms, fn) { return this.clock.after(ms, fn); }
     tween(o, to, ms, how, done) { return this.clock.tween(o, to, ms, how, done); }
     win(o = {}) { this.end(true, o); }
@@ -1227,7 +1225,7 @@ html,body{margin:0;height:100%;background:#d6f3ff;overflow:hidden;overscroll-beh
       if (this.over) return;
       this.over = true;
       const stars = o.stars ?? (won ? 3 : this.mode === 'levels' ? 0 : this.best && this.score >= this.best ? 3 : this.score >= this.best * 0.6 ? 2 : 1);
-      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', day: this.day, visit: this.visit };
+      this.result = { won, score: Math.round(this.score), coins: this.coins, stars, level: this.level, mode: this.mode, seconds: Math.round(this.time), why: o.why || '', share: o.share || '', send: o.send || '', day: this.day, visit: this.visit };
       this.sfx(won ? 'win' : 'lose'); this.haptic(won ? 'success' : 'heavy');
       if (won) this.fx.confetti(this.W, this.H, this.colors);
       this.onEnd(this.result);
@@ -1736,7 +1734,7 @@ html,body{margin:0;height:100%;background:#d6f3ff;overflow:hidden;overscroll-beh
     /* ---------- playing ---------- */
     makeRound(o) {
       const s = this.meta.s;
-      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), onShare: (text, code) => this.shareText(text, code), ...o });
+      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
     }
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
@@ -1823,11 +1821,10 @@ html,body{margin:0;height:100%;background:#d6f3ff;overflow:hidden;overscroll-beh
         on: { ok: (d, l) => l.close(l.box.querySelector('input').value.trim() || null), skip: (d, l) => l.close(null) }, onClose: v => { this.paused = false; done(v || null); } });
       const f = L.box.querySelector('input'); f.addEventListener('keydown', e => { if (e.key === 'Enter') L.close(f.value.trim() || null); e.stopPropagation(); });
     }
-    async shareText(text, code) { const how = await this.pf.share(text, code ? '#g=' + code : ''); this.track('share', { how }); if (how === 'copied') this.toast('Copied, ready to paste', 'share'); }
     async shareScore(res) {
       const levels = res.mode === 'levels', G = this.spec.name, stars = some(res.stars, 'star'), text = res.day ? `${this.spec.challenge.name}, ${new Date(res.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}: ${levels ? stars : num(res.score) + ' points'} in ${G}. Everyone gets the same one. Can you beat me?`
         : res.share ? res.share : levels ? (res.won ? `I cleared level ${res.level} of ${G} with ${stars}. Can you?` : `Level ${res.level} of ${G} beat me. Can you clear it?`) : `I scored ${num(res.score)} in ${G}. Can you beat it?`;
-      const code = res.day ? '#d' : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
+      const code = res.day ? '#d' : res.send ? '#g=' + res.send : levels ? '#l=' + res.level : this.round ? `#c=${res.score}.${this.round.seed}` : '', how = await this.pf.share(text, code); this.track('share', { how });
       if (how === 'copied') this.toast('Copied, ready to paste', 'share'); else if (how === 'unavailable') this.toast('Sharing is not available here', 'share');
     }
     /* What a shared link opens: #c=score.seed the same round with a score to beat, #l=12 one level, #d today's challenge, #g=code a gift. */
