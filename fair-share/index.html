@@ -231,6 +231,8 @@ html,body{margin:0;height:100%;background:#ffc53a;overflow:hidden;overscroll-beh
     return h >>> 0;
   };
   GF.math = { TAU, clamp, lerp, dist, ease, rng, hash };
+  /* some(1, 'plate') is "1 plate", some(3, 'plate') is "3 plates". */
+  GF.some = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
   /* ---------- colour ---------- */
   const rgbCache = new Map();

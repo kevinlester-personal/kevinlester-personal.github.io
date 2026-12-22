@@ -231,6 +231,8 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
     return h >>> 0;
   };
   GF.math = { TAU, clamp, lerp, dist, ease, rng, hash };
+  /* some(1, 'plate') is "1 plate", some(3, 'plate') is "3 plates". */
+  GF.some = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
   /* ---------- colour ---------- */
   const rgbCache = new Map();
@@ -2018,7 +2020,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       const view = old => { const c = s.change; if (!c) return; Object.assign(c.o, old ? c.was : c.now); if (c.o2) Object.assign(c.o2, old ? c.was2 : c.now2); }, blink = () => { s.state = 'shut'; s.t = 0; s.mode = 'new'; g.sfx('whoosh'); };
       const where = () => { const c = s.change, a = []; const put = (o, q) => a.push([slotX(q.c) + q.dx, shelf(q.r) - q.s * FOOT[o.id], Math.max(24, q.s * 0.62)]); if (c.now.gone) put(c.o, c.was); else put(c.o, c.now); if (c.o2) put(c.o2, c.now2); if (c.kind === 'moved') put(c.o, c.was); return a; };
       const correct = () => { const left = clamp(1 - s.late / g.tune('answerTime', [12, 5]), 0, 1), n = Math.round((10 + 10 * left) / (s.again ? 2 : 1)), [x, y] = where()[0]; s.right++; s.state = 'shown'; s.t = 0; s.ok = true; g.add(n, x, y - 34, SAY[s.change.kind]); g.sfx('merge', Math.min(12, s.right)); g.haptic('success'); g.count('spot'); g.fx.ring(x, y, { from: 18, to: 58, color: '#46b47a', width: 6 }); g.fx.burst(x, y, { n: 12, shape: 'star', color: '#ffc53a', speed: 170, size: 6 }); if (s.right % 5 === 0) { g.coin(3, 180, y0 + 40); g.fx.confetti(g.W, g.H, g.colors); } g.keep.best = Math.max(g.keep.best || 0, s.right); };
-      const wrong = (x, y, end) => { if (s.spare) { s.spare--; g.sfx('claim'); g.fx.float(180, y1 - 30, 'Fresh eyes', { size: 22 }); if (end) { s.state = 'shown'; s.t = 0; s.ok = false; } return; } s.hearts--; s.x = { x, y, t: 0.7 }; g.sfx('bad'); g.haptic('heavy'); g.fx.shake(7, 0.3); if (s.hearts <= 0) { s.state = 'over'; s.t = 0; g.after(1700, () => g.lose({ why: `${s.right} ${s.right === 1 ? 'change' : 'changes'} spotted`, share: `I spotted ${s.right} changes before the room beat me. What changed?` })); } else if (end) { s.state = 'shown'; s.t = 0; s.ok = false; } };
+      const wrong = (x, y, end) => { if (s.spare) { s.spare--; g.sfx('claim'); g.fx.float(180, y1 - 30, 'Fresh eyes', { size: 22 }); if (end) { s.state = 'shown'; s.t = 0; s.ok = false; } return; } s.hearts--; s.x = { x, y, t: 0.7 }; g.sfx('bad'); g.haptic('heavy'); g.fx.shake(7, 0.3); if (s.hearts <= 0) { s.state = 'over'; s.t = 0; g.after(1700, () => g.lose({ why: `${s.right} ${s.right === 1 ? 'change' : 'changes'} spotted`, share: `I spotted ${GF.some(s.right, 'change')} before the room beat me. What changed?` })); } else if (end) { s.state = 'shown'; s.t = 0; s.ok = false; } };
       const E = { x: 180, y: g.bottom - 34, r: 26 };
       return {
         update(dt) {

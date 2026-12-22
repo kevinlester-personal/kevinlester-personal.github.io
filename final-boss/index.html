@@ -231,6 +231,8 @@ html,body{margin:0;height:100%;background:#5a3a78;overflow:hidden;overscroll-beh
     return h >>> 0;
   };
   GF.math = { TAU, clamp, lerp, dist, ease, rng, hash };
+  /* some(1, 'plate') is "1 plate", some(3, 'plate') is "3 plates". */
+  GF.some = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
   /* ---------- colour ---------- */
   const rgbCache = new Map();
@@ -2030,7 +2032,7 @@ html,body{margin:0;height:100%;background:#5a3a78;overflow:hidden;overscroll-beh
           for (const q of s.spawn.slice()) if (s.t > q.at) { born(q); s.spawn.splice(s.spawn.indexOf(q), 1); }
           for (const h of s.heroes) { const K = KIND[h.kind]; h.flash = Math.max(0, h.flash - dt); if (h.roll > 0) { h.roll -= dt; h.x += (h.to - h.x) * Math.min(1, dt * 9); continue; } h.wait = h.y <= h.stop; if (!h.wait) h.y -= K.v * (1 + s.wave * 0.025) * (h.champ ? 0.7 : 1) * dt; else if ((h.cd -= dt) <= 0) { h.cd = K.cd; if (h.kind === 'healer') { const f = s.heroes.filter(q => !q.dead && q.hp < q.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (f) { f.hp = Math.min(f.max, f.hp + 9 + s.wave); g.fx.float(f.x, f.y - 40, '+', { size: 18, color: '#8affc0' }); } } else { const n = K.hit * (1 + 0.09 * (s.wave - 1)) * (1 + 0.12 * s.rank) * (h.champ ? 3 : 1) * s.armour * g.tune('heroDamage', 1); if (K.reach > 60) s.shots.push({ x: h.x, y: h.y - 24, t: 0, n }); else { s.hp -= n; s.hurt = 0.12; if (s.thorns) hurt(h, s.thorns); g.fx.burst(h.x, front + 6, { n: 3, color: '#fff', speed: 90, size: 3 }); } } } }
           for (const a of s.shots) { a.t += dt * 2.4; if (a.t >= 1) { s.hp -= a.n; s.hurt = 0.1; } } s.shots = s.shots.filter(a => a.t < 1); s.heroes = s.heroes.filter(h => !h.dead);
-          if (s.hp <= 0) { s.hp = 0; g.fx.shake(12, 0.6); g.lose({ why: `Wave ${s.wave}. ${s.kills} heroes sent home.`, share: `I was the final boss. ${s.kills} heroes reviewed my cave: "${g.rng.pick(REVIEW)}"` }); return; }
+          if (s.hp <= 0) { s.hp = 0; g.fx.shake(12, 0.6); g.lose({ why: `Wave ${s.wave}. ${GF.some(s.kills, 'hero', 'heroes')} sent home.`, share: `I was the final boss. ${GF.some(s.kills, 'hero', 'heroes')} reviewed my cave: "${g.rng.pick(REVIEW)}"` }); return; }
           if (!s.spawn.length && !s.heroes.length) { g.add(s.wave * 20, 180, by - 4, `Wave ${s.wave} clear`); s.hp = Math.min(s.max, s.hp + 26); if (s.wave >= 15) { g.coin(60, 180, front); g.keep.rank = Math.min(9, s.rank + 1); g.win({ why: `All 15 waves. Next time the heroes come back stronger.`, share: `I was the final boss and I won. Best review: "${g.rng.pick(REVIEW)}"` }); } else offer(); }
         },
         draw(k) {
