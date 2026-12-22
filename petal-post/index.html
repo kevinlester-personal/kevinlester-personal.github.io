@@ -179,7 +179,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
 </style>
 </head>
 <body>
-<script>window.GF_BUILD={"mode":"web","version":"1.0.0","links":{"web":"https://kevinlester-personal.github.io/petal-post/","more":"../","privacy":"https://kevinlester-personal.github.io/privacy/","terms":"https://kevinlester-personal.github.io/terms/","support":"https://kevinlester-personal.github.io/support/"}};</script>
+<script>window.GF_BUILD={"mode":"web","version":"1.0.0","links":{"web":"https://kevinlester-personal.github.io/petal-post/","more":"../","privacy":"https://kevinlester-personal.github.io/privacy/","terms":"https://kevinlester-personal.github.io/terms/","support":"https://kevinlester-personal.github.io/support/"}};window.GF_TRACKS={"bpm":104,"beats":3,"pad":0.25,"mark":0.05,"open":"post","start":"gate","level":{"music":0.5,"cues":1,"air":0.8},"scenes":{"gate":{"mix":{"gate":1},"air":"day"},"sun":{"mix":{"gate":1,"sun":1},"air":"day"},"bees":{"mix":{"gate":1,"sun":0.9,"bees":1},"air":"day"},"post":{"mix":{"gate":1,"sun":0.9,"bees":0.7,"post":1},"air":"day"},"dusk":{"mix":{"gate":0.8,"sun":0.75,"dusk":1},"air":"evening"}},"stems":{"bees":41.538438,"dusk":41.538438,"gate":41.538438,"post":41.538438,"sun":41.538438},"cues":{"tap":{"t":[[0.4,0.173],[0.6328,0.163],[0.8554,0.171]],"bend":0.04},"pick":{"t":[[1.0861,0.322],[1.468,0.275],[1.8032,0.259]],"by":"turn","bend":0.03},"sow":{"t":[[2.1221,0.529],[2.7113,0.569],[3.3404,0.54],[3.9408,0.501],[4.5018,0.493],[5.0547,0.532]],"by":"step","bend":0},"ripe":{"t":[[5.6469,1.248],[6.9551,1.302],[8.317,1.28],[9.6572,1.198],[10.9156,1.137],[12.113,1.158]],"by":"step","bend":0},"breed":{"t":[[13.3308,1.539],[14.9301,1.567]],"by":"turn","bend":0,"duck":[0.6,1.41]},"lucky":{"t":[[16.5576,1.178]],"bend":0,"duck":[0.5,1.06]},"full":{"t":[[17.796,0.582]],"bend":0,"duck":[0.6,0.52]},"order":{"t":[[18.4385,1.591],[20.0899,1.606],[21.7555,1.606]],"by":"turn","bend":0,"duck":[0.35,1.44]},"wrong":{"t":[[23.421,0.741]],"bend":0,"duck":[0.5,0.67]},"wild":{"t":[[24.2215,1.618]],"bend":0,"duck":[0.6,1.46]},"bin":{"t":[[25.8999,0.404]],"bend":0.03},"cant":{"t":[[26.3635,0.311]],"bend":0.02},"rain":{"t":[[26.7342,1.541]],"bend":0,"duck":[0.5,1.39]},"perfect":{"t":[[28.3355,1.232]],"bend":0,"duck":[0.5,1.11]},"letter":{"t":[[29.6274,1.691]],"bend":0,"duck":[0.4,1.52]},"coin":{"t":[[31.3785,0.483],[31.9215,0.486],[32.467,0.533],[33.06,0.504]],"bend":0.02,"gap":0.06},"good":{"t":[[33.6239,1.014]],"bend":0,"gap":0.1},"bad":{"t":[[34.6978,0.618]],"bend":0},"gift":{"t":[[35.3754,2.417]],"bend":0,"duck":[0.3,2.18]},"win":{"t":[[37.8523,6.093]],"bend":0,"duck":[0,5.48]},"lose":{"t":[[44.0051,5.432]],"bend":0,"duck":[0,4.89]},"claim":{"t":[[35.3754,2.417]],"bend":0,"duck":[0.3,2.18]},"boost":{"t":[[33.6239,1.014]],"bend":0,"gap":0.1}},"loops":{"shower":{"at":49.5969,"len":2.8676,"vol":1},"day":{"at":52.7245,"len":11.5884,"vol":1},"evening":{"at":64.5729,"len":11.5879,"vol":1}},"files":{"bees":"sound/bees.mp3?9296bae7","dusk":"sound/dusk.mp3?5a2e58bb","gate":"sound/gate.mp3?31cc3ad2","post":"sound/post.mp3?54323945","sun":"sound/sun.mp3?887f9b78","fx":"sound/fx.mp3?e62230a6"}};</script>
 <script>
 /* kit.js: the drawing, motion, particle and sound toolbox every game shares.
    No dependencies. Everything hangs off the GF global so games can be plain scripts. */
@@ -524,7 +524,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
   }
   GF.FX = FX;
 
-  /* ---------- sound: everything is synthesised, so there are no audio files to license or load ---------- */
+  /* ---------- sound: generated while you play, so a new game has sound without any files. band.js adds recorded music and effects. ---------- */
   const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10], dorian: [0, 2, 3, 7, 9], lydian: [0, 2, 4, 6, 9], blues: [0, 3, 5, 6, 10] };
   const TIMBRE = { pluck: 'triangle', bell: 'sine', chip: 'square', soft: 'sine', buzz: 'sawtooth' };
   class Sound {
@@ -541,6 +541,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
         this.musicBus = this.ac.createGain(); this.musicBus.gain.value = 0; this.musicBus.connect(this.master);
         const n = this.ac.sampleRate * 0.5, buf = this.ac.createBuffer(1, n, this.ac.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = buf;
+        if (this.wire) this.wire();
         if (this.wantMusic) this.music(true);
       } catch (e) { this.ac = null; }
     }
@@ -561,8 +562,11 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       g.gain.setValueAtTime(o.vol ?? 0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
       s.connect(f); f.connect(g); g.connect(o.bus || this.fxBus); s.start(t, Math.random() * 0.2); s.stop(t + len + 0.02);
     }
-    play(name, step = 0) {
-      if (!this.sfxOn || !this.ac) return;
+    /* For games with recorded sound: see band.js. */
+    load() {} scene() {} hold() {} muffle() {}
+    /* 'cast|whoosh' is a sound that only some games have, and the general one for all others. 'bad+hit' is two at once. */
+    play(name, step = 0) { if (this.sfxOn && this.ac) for (const n of name.split('|').pop().split('+')) if (n) this.make(n, step); }
+    make(name, step) {
       const T = (s, l, o) => this.tone(this.hz(s), l, o);
       switch (name) {
         case 'tap': T(7 + step, 0.07, { vol: 0.16 }); break;
@@ -610,6 +614,112 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     }
   }
   GF.Sound = Sound;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+<script>
+/* band.js: recorded sound. A game with a folder in assets/sound is played by real instruments. Its music comes in layers that follow
+   the round, and its effects are its own. The generated sounds of kit.js fill in while the files load, and when they cannot. */
+(function (root) {
+  'use strict';
+  const GF = root.GF || (root.GF = {}), { clamp, lerp } = GF.math;
+
+  const bytes = async src => {
+    if (!src.startsWith('data:')) { const r = await root.fetch(src); if (!r.ok) throw new Error(`${src}: ${r.status}`); return r.arrayBuffer(); }
+    const s = root.atob(src.slice(src.indexOf(',') + 1)), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out.buffer;
+  };
+  /* Unpacked sound is big: half a minute is 11 MB. Phones with very little memory get a lower rate. */
+  const decode = data => new Promise((done, fail) => {
+    const Off = root.OfflineAudioContext || root.webkitOfflineAudioContext, small = root.navigator && root.navigator.deviceMemory <= 2; let ac;
+    try { ac = new Off(2, 1, small ? 32000 : 48000); } catch (e) { ac = new Off(2, 1, 44100); }
+    const p = ac.decodeAudioData(data, done, fail); if (p && p.catch) p.catch(fail); // older iPhones only know the callbacks
+  });
+  /* Browsers start an MP3 a few hundredths of a second late, each by its own amount. A click near the start of the effects shows how late. */
+  const clickAt = b => { const d = b.getChannelData(0), n = Math.min(d.length, Math.round(b.sampleRate * 0.35)); let at = 0; for (let i = 1; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[at])) at = i; return at / b.sampleRate - 0.001; };
+
+  class Band extends GF.Sound {
+    /* kit is assets/sound/<game>/sound.json: scenes say which layers play, cues where each effect is, loops what can go on for ever. */
+    constructor(o, kit) { super(o); this.kit = kit; this.buf = {}; this.late = 0; this.layer = {}; this.loop = {}; this.said = {}; this.now = kit.open; this.ducked = { to: 1, until: 0 }; }
+
+    /* Fetches what the opening needs first, then the rest. */
+    load() {
+      if (this.loading) return this.loading;
+      const k = this.kit, early = new Set(['fx', ...Object.keys(k.scenes[k.open].mix), ...Object.keys(k.scenes[k.start].mix)]), names = Object.keys(k.files);
+      const get = async n => { const b = await decode(await bytes(k.files[n])); if (n === 'fx') this.late = clickAt(b) - k.mark; this.buf[n] = b; this.join(n); };
+      this.loading = Promise.all(names.filter(n => early.has(n)).map(get)).then(() => { this.ready = true; this.music(this.wantMusic); return Promise.all(names.filter(n => !early.has(n)).map(get)); })
+        .catch(e => { this.failed = e; if (!this.ready) this.music(this.wantMusic); });
+      return this.loading;
+    }
+
+    /* Called by unlock(), once the browser allows sound. Music runs through a muffler and two volume steps, effects go straight out. */
+    wire() {
+      const a = this.ac, gain = (v, to) => { const g = a.createGain(); g.gain.value = v; g.connect(to); return g; }, m = this.master;
+      for (const [k, v] of [['threshold', -7], ['knee', 6], ['ratio', 16], ['attack', 0.003], ['release', 0.16]]) m[k].value = v; // only catches peaks: the mix itself is already level
+      this.cues = gain(this.kit.level.cues, m); this.airs = gain(0, m); this.holds = gain(1, m);
+      this.out = gain(0, m); this.step1 = gain(1, this.out); this.step2 = gain(1, this.step1); this.muff = a.createBiquadFilter(); this.muff.type = 'lowpass'; this.muff.frequency.value = 20000; this.muff.Q.value = 0.4; this.muff.connect(this.step2);
+    }
+    /* Glides to a value from wherever it is now. */
+    glide(p, v, time = 0.1, at = this.ac.currentTime) { p.cancelScheduledValues(at); p.setTargetAtTime(v, at, time); }
+    spin(buffer, from, len, start, at, to) { const s = this.ac.createBufferSource(), g = this.ac.createGain(); s.buffer = buffer; s.loop = true; s.loopStart = from; s.loopEnd = from + len; g.gain.value = 0; s.connect(g); g.connect(to); s.start(at, start); return { s, g }; }
+
+    /* All layers run in step from the same moment, most of them silent. */
+    join(n) {
+      const len = this.kit.stems[n]; if (!len || !this.buf[n] || !this.playing || this.layer[n]) return;
+      const at = this.ac.currentTime + 0.06, pad = this.kit.pad; if (this.zero === undefined) this.zero = at;
+      this.layer[n] = this.spin(this.buf[n], pad, len, pad + (at - this.zero) % len, at, this.muff); this.blend(at, n);
+    }
+    get mix() { return (this.kit.scenes[this.now] || {}).mix || {}; }
+    blend(at, only) { for (const n in this.layer) if (!only || n === only) { const v = this.mix[n] || 0, was = this.layer[n].v || 0; this.layer[n].v = v; this.glide(this.layer[n].g.gain, v, v > was ? 0.09 : 0.22, at); } }
+    /* Music that fits the moment. It changes on the next beat, or when asked on the next bar (bar) or this very instant (now). */
+    scene(name, o = {}) {
+      const k = this.kit; if (name === 'open' || name === 'start') name = k[name];
+      if (!k.scenes[name] || (name === this.now && !!o.soft === !!this.soft)) return; const fresh = name !== this.now; this.now = name; this.soft = !!o.soft; if (!this.ac) return;
+      if (fresh && this.playing) { const step = (60 / k.bpm) * (o.bar ? k.beats : 1), t = this.ac.currentTime + 0.02; this.blend(o.now ? t : this.zero + Math.ceil((t - this.zero) / step) * step); }
+      this.dim(); this.weather();
+    }
+    /* Behind a menu, or in a quiet moment, the band plays on next door. */
+    muffle(on) { if (this.away === !!on) return; this.away = !!on; if (this.ac) { this.dim(); this.weather(); this.glide(this.holds.gain, on ? 0 : 1, 0.05); } }
+    dim() { const q = this.away || this.soft; this.glide(this.muff.frequency, q ? 520 : 20000, q ? 0.08 : 0.16); this.glide(this.step2.gain, q ? 0.72 : 1, 0.12); }
+    /* The sound of the place itself: waves, crickets, dripping water. */
+    weather() {
+      const want = this.sfxOn && this.buf.fx && this.wantMusic ? (this.kit.scenes[this.now] || {}).air : null; if (want && !this.loop[want]) this.start(want, this.airs);
+      for (const n in this.kit.scenes) { const a = this.kit.scenes[n].air; if (a && this.loop[a]) this.glide(this.loop[a].g.gain, a === want ? this.kit.loops[a].vol ?? 1 : 0, 0.7); }
+      this.glide(this.airs.gain, this.away ? this.kit.level.air * 0.15 : this.kit.level.air, 0.3);
+    }
+    start(n, to) { const l = this.kit.loops[n], from = l.at + this.late; return (this.loop[n] = this.spin(this.buf.fx, from, l.len, from + Math.random() * l.len * 0.9, this.ac.currentTime, to)); }
+
+    music(on) {
+      this.wantMusic = on; if (this.failed && !this.ready) return super.music(on); if (!this.ac || !this.out) return;
+      clearTimeout(this.nap); if (on && this.ac.state === 'suspended' && this.ac.resume) this.ac.resume().catch(() => {});
+      const go = !!(on && this.musicOn && this.ready); this.glide(this.out.gain, go ? this.kit.level.music : 0, go ? 0.25 : 0.08);
+      if (go && !this.playing) { this.playing = true; this.zero = undefined; for (const n in this.kit.stems) this.join(n); }
+      if (!go && this.playing) { this.playing = false; const t = this.ac.currentTime + 0.5; for (const n in this.layer) this.layer[n].s.stop(t); this.layer = {}; }
+      this.weather(); if (!on && this.ac.suspend) this.nap = setTimeout(() => { if (!this.wantMusic) this.ac.suspend().catch(() => {}); }, 600); // a page in the background costs no battery
+    }
+    /* The music steps back so a big moment can be heard: to is what is left of it, for so many seconds. */
+    duck(to, time) {
+      const t = this.ac.currentTime, d = this.ducked, going = t < d.until; d.to = going ? Math.min(d.to, to) : to; d.until = Math.max(d.until, t + time); const p = this.step1.gain;
+      p.cancelScheduledValues(t); p.setTargetAtTime(d.to, t, 0.03); p.setTargetAtTime(1, d.until, 0.3);
+    }
+
+    /* 'snap|bad+hit': this game's own snap, or the general sounds when it has none. step is the pitch of the general sound, and picks the
+       recording too, unless o.take does. */
+    play(name, step, o = {}) {
+      if (!this.sfxOn || !this.ac) return; const c = this.buf.fx && name.split('|').map(n => this.kit.cues[n]).find(Boolean); if (!c) return super.play(name, step);
+      const t = this.ac.currentTime, last = this.said[c.t[0][0]] || (this.said[c.t[0][0]] = { at: -9, i: -1 }); if (c.gap && t - last.at < c.gap) return; last.at = t;
+      const n = c.t.length; let i = Math.round(o.take ?? step ?? (c.by === 'turn' ? last.i + 1 : 0)); i = c.by === 'step' ? clamp(i, 0, n - 1) : c.by === 'turn' ? ((i % n) + n) % n : Math.floor(Math.random() * n); if (!c.by && n > 1 && i === last.i) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; last.i = i;
+      const s = this.ac.createBufferSource(), g = this.ac.createGain(), bend = c.bend ?? 0.03; s.buffer = this.buf.fx; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * bend);
+      g.gain.value = (c.vol ?? 1) * (o.vol ?? 1) * (bend ? 0.88 + Math.random() * 0.24 : 1); s.connect(g); g.connect(this.cues); s.start(t, Math.max(0, c.t[i][0] + this.late - 0.002), c.t[i][1] + 0.03); if (c.duck) this.duck(...c.duck);
+    }
+    /* Goes on for as long as the game keeps calling it, and fades by itself when the calls stop: a pause, a loss, a menu. */
+    hold(name, v = 0) {
+      const l = this.kit.loops[name]; if (!l || !this.ac || !this.buf.fx) return; let h = this.loop[name]; v = this.sfxOn ? clamp(v, 0, 1) : 0; const t = this.ac.currentTime;
+      if (!h) { if (!v) return; h = this.start(name, this.holds); h.at = -9; } if (t - h.at < 0.05 || (!v && !h.v)) return; h.at = t; h.v = v;
+      const p = h.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(v ** 1.4 * (l.vol ?? 1), t, 0.04); p.setTargetAtTime(0, t + 0.25, 0.06);
+      if (l.rate) this.glide(h.s.playbackRate, lerp(l.rate[0], l.rate[1], v), 0.06);
+    }
+  }
+  GF.Band = Band;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 
 </script>
@@ -1189,7 +1299,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
   /* A skin may change the backdrop colours and the playing pieces. */
   GF.skinned = (pal, skin = {}) => ({ ...pal, ...Object.fromEntries(['bg', 'bg2', 'sky', 'accent', 'accent2', 'pieces'].filter(k => skin[k]).map(k => [k, skin[k]])) });
 
-  const silent = { play() {}, music() {}, unlock() {} };
+  const silent = { play() {}, music() {}, unlock() {}, scene() {}, hold() {} };
 
   class Round {
     constructor(o) {
@@ -1216,7 +1326,11 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     coin(n = 1, x, y) { if (this.over) return; this.coins += n; this.sfx('coin'); if (x !== undefined) { this.fx.burst(x, y, { n: 6, color: '#ffd34d', speed: 120, size: 3 }); this.fx.float(x, y - 10, '+' + n, { color: '#ffd34d', size: 18 }); } }
     goal(text, part) { this.goalText = text; this.goalPart = part === undefined ? null : clamp(part, 0, 1); }
     count(id, n = 1) { this.onCount(id, n); }
-    sfx(name, step) { this.sound.play(name, step); }
+    /* 'snap|bad' plays this game's own snap, or the general "bad" when it has no recordings. */
+    sfx(name, step, o) { this.sound.play(name, step, o); }
+    /* The music for this moment and a sound that lasts, both for games with recordings. Call them as often as you like. */
+    mood(name, o) { this.sound.scene(name, o); }
+    hold(name, strength) { this.sound.hold(name, strength); }
     haptic(kind = 'light') { this.buzz(kind); }
     /* Ask the player to type something short. The answer goes to done(text), or null when they skip it or nobody is there to type. */
     ask(o, done) { if (this.onAsk) this.onAsk(o, done); else done(null); }
@@ -1534,7 +1648,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       if (!this.def) throw new Error(`There is no game module called "${this.spec.mechanic}"`);
       this.pf = new GF.Platform(this.spec); this.calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches; this.auto = !!o.auto;
       this.fx = new GF.FX(this.calm); this.clock = new GF.Clock(); this.t = 0; this.view = 'home'; this.layers = []; this.log = []; this.wipe = null; this.speed = { wait: 1.2, n: 0, sum: 0, slow: 0, cut: 1, was: 0, done: false }; if (this.pf.mode === 'native' && this.pf.os === 'android') Object.assign(this.speed, { light: true, cut: 0.5, wait: 0.1 });
-      this.sound = new GF.Sound({ ...this.spec.sound, seed: hash(this.spec.id) });
+      const kit = o.tracks || root.GF_TRACKS, tune = { ...this.spec.sound, seed: hash(this.spec.id) }; this.sound = kit && GF.Band ? new GF.Band(tune, kit) : new GF.Sound(tune);
     }
 
     async start() {
@@ -1550,6 +1664,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       this.raf = root.requestAnimationFrame(tick);
       const splash = this.pf.plugin('SplashScreen'); if (splash) splash.hide();
       if (this.pf.mode === 'native') this.recover().catch(() => {});
+      if (!this.auto) setTimeout(() => this.sound.load(), 200); // the picture first, then the band
       return this;
     }
     destroy() { root.cancelAnimationFrame(this.raf); this.sound.music(false); this.off.forEach(f => f()); this.el.remove(); }
@@ -1731,7 +1846,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
 
     /* ---------- home ---------- */
     home() {
-      this.closeAll(); this.round = null; this.paused = false; this.demo = this.def.scene ? null : this.newDemo(); this.sync(); this.show('home'); this.wipe = this.calm || !this.t ? null : { p: 0, color: this.spec.look.palette.accent };
+      this.closeAll(); this.round = null; this.paused = false; this.demo = this.def.scene ? null : this.newDemo(); this.sync(); this.sound.scene('open'); this.show('home'); this.wipe = this.calm || !this.t ? null : { p: 0, color: this.spec.look.palette.accent };
       const s = this.meta.s;
       if (this.meta.missed) { this.meta.missed = null; this.toast('Last season’s rewards are in your wallet', 'gift'); }
       if (!this.dailyShown && s.rounds >= 2 && this.meta.dailyReady()) { this.dailyShown = true; setTimeout(() => { if (this.view === 'home' && !this.layers.length) this.daily(); }, 450); }
@@ -1740,13 +1855,13 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     /* ---------- playing ---------- */
     makeRound(o) {
       const s = this.meta.s;
-      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
+      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x, y) => this.sound.play(n, x, y), scene: (n, x) => this.sound.scene(n, x), hold: (n, x) => this.sound.hold(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
     }
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
       this.ui.boosts.innerHTML = this.spec.boosters.map(b => `<button class="boost" data-do="boost" data-id="${esc(b.id)}" aria-label="${esc(b.name)}: ${esc(b.desc || '')}">${icon(b.icon || b.id)}<b></b></button>`).join(''); this.boostCounts(); this.measure();
       const how = o.today ? { day: m.todayKey(), level: m.todayLevel(), best: m.today().best, keep: this.def.dayKeep ? this.def.dayKeep() : {} } : { ...(o.level ? { level: o.level, visit: !!o.visit } : m.mercy()), ...(o.seed !== undefined ? { seed: o.seed } : ch ? { seed: ch.seed } : {}) };
-      const r = this.makeRound({ ...how, onEnd: res => this.ended(r, res) });
+      this.sound.scene('start'); const r = this.makeRound({ ...how, onEnd: res => this.ended(r, res) });
       this.round = r; this.toneAt = 0.1; if (!this.calm) this.wipe = { p: 0, color: this.spec.look.palette.accent };
       const help = this.spec.howto || this.def.howto, fresh = s.rounds < 3 && help && !this.auto; this.ui.tip.hidden = !(fresh || ch); this.ui.tip.style.opacity = 1; this.ui.tip.textContent = ch ? `Beat ${num(ch.score)} points` : help; this.shown = {}; this.hud();
       this.track('start', { level: r.level, ...(r.day ? { day: r.day } : {}) }); this.sound.music(true);
@@ -1777,7 +1892,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
     }
     async ended(r, res) {
       await wait(this.auto ? 1500 : res.won ? 1350 : 950); if (this.round !== r) return;
-      if (this.auto) return this.play();
+      if (this.auto) return this.play(); this.sound.scene('open');
       if (r.canRevive() && this.meta.s.rounds > 0 && (await this.offerContinue(r))) { if (this.round === r) { r.revive(); this.shown = {}; this.sfx('good'); } return; }
       if (this.round !== r) return;
       const got = this.meta.finish(res); this.save(); this.results(res, got);
@@ -1802,7 +1917,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       if (record && !levels && m.s.rounds > 2) this.fx.confetti(360, this.H, this.skin.pieces || this.spec.look.palette.pieces);
       const can = () => !doubled && got.coins > 0 && this.spec.ads.rewarded.includes('double') && this.canWatch(), pass = this.spec.pass, coins = () => got.coins * (doubled ? 2 : 1) + (got.extra ? got.extra.coins : 0);
       const next = levels && won && !today && !res.visit ? 'Next level' : today && today.done && won ? 'Again' : levels && !won ? 'Try again' : 'Play again', note = today ? (today.done ? `${today.run > 1 ? some(today.run, 'day') + ' in a row. ' : ''}A new one starts at midnight.` : 'You can try it as often as you like today.') : levels ? (won || res.visit ? '' : this.mercyNote()) : `Best ${num(m.s.best)}`;
-      const L = this.open({ mid: true, closable: false, title, html: () => `<div class="stars" role="img" aria-label="${res.stars} out of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= res.stars ? 'on' : ''}" style="animation-delay:${i * 0.14}s">${icon('star').replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('')}</div>
+      this.sound.scene('open'); const L = this.open({ mid: true, bright: true, closable: false, title, html: () => `<div class="stars" role="img" aria-label="${res.stars} out of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= res.stars ? 'on' : ''}" style="animation-delay:${i * 0.14}s">${icon('star').replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('')}</div>
         ${levels ? '' : `<p class="center total" data-total>${num(res.score)}</p>`}${res.why ? `<p class="center">${esc(res.why)}</p>` : ''}${note ? `<p class="center muted">${note}</p>` : ''}
         <div class="got center">${this.bits({ coins: coins() })}</div>
         <div><div class="meter"><i style="width:${m.tierProgress() * 100}%"></i></div><p class="center muted">${esc(m.season().name)} pass, tier ${m.tier()} of ${pass.tiers}</p></div>
@@ -1860,7 +1975,7 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       this.el.insertBefore(n, this.over); this.layers.push(L); this.guard(); void box.offsetWidth; box.classList.add('on'); n.querySelector('.veil').classList.add('on'); box.focus({ preventScroll: true }); if (o.after) o.after(L);
       return L;
     }
-    guard() { this.frame.inert = this.layers.length > 0; this.layers.forEach((l, i) => { l.n.inert = i < this.layers.length - 1; }); }
+    guard() { this.frame.inert = this.layers.length > 0; this.sound.muffle(this.layers.some(l => !l.o.bright)); this.layers.forEach((l, i) => { l.n.inert = i < this.layers.length - 1; }); }
     closeAll() { for (const l of this.layers.slice().reverse()) { l.o.onClose = l.o.onClose && l.o.keep ? l.o.onClose : null; l.close(); } }
     back() { const l = this.layers[this.layers.length - 1]; if (l) { if (l.o.closable) l.close(); return true; } if (this.view === 'play' && this.round && !this.round.over) { this.pause(); return true; } return false; }
     toast(text, ic) { const t = node(`<div class="toast">${ic ? icon(ic) : ''}<span>${esc(text)}</span></div>`); this.toasts.appendChild(t); setTimeout(() => t.remove(), 2600); while (this.toasts.children.length > 2) this.toasts.firstChild.remove(); }
@@ -2039,14 +2154,15 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
       const s = { pots: [...Array(6)].map((_, i) => (i < 2 ? { f: start[i], t: grow } : null)), seeds: start.slice(2), drag: null, left: day, think: 0.8, over: null, done: false, press: 0 }, oy = g.top + 6, ty = g.bottom - 62, py = oy + 104, ph = (ty - 12 - py) / 2, cx = i => 62 + (i % 3) * 118, cy = i => py + ph * (Math.floor(i / 3) + 1) - 44, ow = i => ({ x: 8 + i * 116, y: oy, w: 112, h: 98 }), sx = i => 34 + i * 52, bin = { x: 292, y: ty, w: 60, h: 58 };
       const hits = (f, o) => Object.keys(o.want).filter(q => o.want[q] === f[q]).length, fits = (f, o) => hits(f, o) === Object.keys(o.want).length, ripe = p => p && p.t >= grow, tell = () => g.goal(`${orders.filter(o => o.done).length}/3 orders`, s.left / day);
       const child = (x, y) => { const f = {}; for (const q of KEYS) f[q] = rng.chance(0.5) ? x[q] : y[q]; const lucky = rng.chance(g.tune('mutation', 0.1)); if (lucky) { const q = rng.pick(['a', 'b', 's', 'p', 'n']); f[q] = any()[q]; } return { f, lucky }; };
-      const sow = (i, to) => { const slot = to === undefined ? s.pots.findIndex(p => !p) : to; if (slot < 0 || s.pots[slot] || !s.seeds[i]) { g.sfx('tick'); return false; } s.pots[slot] = { f: s.seeds.splice(i, 1)[0], t: 0 }; g.sfx('place', slot); g.haptic('light'); g.fx.burst(cx(slot), cy(slot), { n: 6, color: '#8a5a3a', speed: 90, size: 3 }); return true; };
-      const breed = (a, b) => { if (!ripe(s.pots[a]) || !ripe(s.pots[b]) || a === b) return false; const room = 5 - s.seeds.length; if (room <= 0) { g.fx.float(180, ty - 14, 'The seed tray is full', { size: 17 }); g.sfx('bad'); return false; } for (let i = 0; i < Math.min(3, room); i++) { const c = child(s.pots[a].f, s.pots[b].f); s.seeds.push(c.f); if (c.lucky) { g.fx.float(sx(s.seeds.length - 1), ty - 10, 'Mutation', { size: 16, color: '#fff2a8' }); g.sfx('coin'); } } g.sfx('merge', 3); g.haptic('medium'); g.count('breed'); g.fx.burst(cx(b), cy(b) - 60, { n: 16, shape: 'heart', color: '#ff86b4', speed: 150, size: 6 }); s.pots[a].kiss = s.pots[b].kiss = 1; return true; };
-      const give = (i, o) => { const p = s.pots[i], q = orders[o]; if (!ripe(p) || q.done) return false; const b = ow(o); if (!fits(p.f, q)) { g.sfx('bad'); g.fx.float(b.x + 56, b.y + 110, `${hits(p.f, q)} of ${Object.keys(q.want).length} right`, { size: 17 }); return false; } q.done = 1; q.f = p.f; keep.seed = code(p.f); s.pots[i] = null; g.sfx('good'); g.sfx('merge', 5); g.haptic('success'); g.count('order'); g.coin(4 + Object.keys(q.want).length, b.x + 56, b.y + 60); g.fx.burst(b.x + 56, b.y + 50, { n: 20, shape: 'star', color: '#ffd86b', speed: 220, size: 6 }); tell(); if (orders.every(z => z.done)) { s.done = true; const last = q.f; g.after(900, () => g.win({ stars: s.left > day * 0.45 ? 3 : s.left > day * 0.18 ? 2 : 1, why: `${GF.some(Object.keys(book).length, 'kind')} in your flower book`, share: `I grew a ${title(last)}. I am sending you one of its seeds. Will you plant it?`, send: code(last) })); } return true; };
-      tell(); if (friend) g.after(900, () => { g.sfx('claim'); g.fx.float(180, ty - 14, `Your friend sent a ${title(friend)}`, { size: 16, life: 3 }); g.fx.burst(sx(0), ty + 26, { n: 14, shape: 'heart', color: '#ff86b4', speed: 120, size: 5 }); });
+      const sow = (i, to) => { const slot = to === undefined ? s.pots.findIndex(p => !p) : to; if (slot < 0 || s.pots[slot] || !s.seeds[i]) { g.sfx('cant|tick'); return false; } s.pots[slot] = { f: s.seeds.splice(i, 1)[0], t: 0 }; g.sfx('sow|place', slot); g.haptic('light'); g.fx.burst(cx(slot), cy(slot), { n: 6, color: '#8a5a3a', speed: 90, size: 3 }); return true; };
+      const breed = (a, b) => { if (!ripe(s.pots[a]) || !ripe(s.pots[b]) || a === b) return false; const room = 5 - s.seeds.length; if (room <= 0) { g.fx.float(180, ty - 14, 'The seed tray is full', { size: 17 }); g.sfx('full|bad'); return false; } for (let i = 0; i < Math.min(3, room); i++) { const c = child(s.pots[a].f, s.pots[b].f); s.seeds.push(c.f); if (c.lucky) { g.fx.float(sx(s.seeds.length - 1), ty - 10, 'Mutation', { size: 16, color: '#fff2a8' }); g.sfx('lucky|coin'); } } s.bred = (s.bred || 0) + 1; g.sfx('breed|merge', 3, { take: s.bred }); g.haptic('medium'); g.count('breed'); g.fx.burst(cx(b), cy(b) - 60, { n: 16, shape: 'heart', color: '#ff86b4', speed: 150, size: 6 }); s.pots[a].kiss = s.pots[b].kiss = 1; return true; };
+      const give = (i, o) => { const p = s.pots[i], q = orders[o]; if (!ripe(p) || q.done) return false; const b = ow(o); if (!fits(p.f, q)) { g.sfx('wrong|bad'); g.fx.float(b.x + 56, b.y + 110, `${hits(p.f, q)} of ${Object.keys(q.want).length} right`, { size: 17 }); return false; } q.done = 1; q.f = p.f; keep.seed = code(p.f); s.pots[i] = null; g.sfx('order|good+merge', 5, { take: orders.filter(z => z.done).length - 1 }); g.haptic('success'); g.count('order'); g.coin(4 + Object.keys(q.want).length, b.x + 56, b.y + 60); g.fx.burst(b.x + 56, b.y + 50, { n: 20, shape: 'star', color: '#ffd86b', speed: 220, size: 6 }); tell(); if (orders.every(z => z.done)) { s.done = true; const last = q.f; g.after(900, () => g.win({ stars: s.left > day * 0.45 ? 3 : s.left > day * 0.18 ? 2 : 1, why: `${GF.some(Object.keys(book).length, 'kind')} in your flower book`, share: `I grew a ${title(last)}. I am sending you one of its seeds. Will you plant it?`, send: code(last) })); } return true; };
+      tell(); if (friend) g.after(900, () => { g.sfx('letter|claim'); g.fx.float(180, ty - 14, `Your friend sent a ${title(friend)}`, { size: 16, life: 3 }); g.fx.burst(sx(0), ty + 26, { n: 14, shape: 'heart', color: '#ff86b4', speed: 120, size: 5 }); });
       return {
-        update(dt) { if (!s.done) { s.left -= dt; if (s.left <= 0) { s.left = 0; g.lose({ why: 'Sunset came before the last order' }); return; } } s.pots.forEach((p, i) => { if (!p) return; const was = p.t; p.t += dt * (s.rain > 0 ? 3 : 1); p.kiss = Math.max(0, (p.kiss || 0) - dt * 1.6); if (was < grow && p.t >= grow) { g.sfx('pop', i); g.fx.ring(cx(i), cy(i) - 60, { to: 40, color: HUES[p.f.a][1] }); const key = `${p.f.s}${p.f.a}${p.f.p}`; if (!book[key]) { book[key] = 1; g.count('kind'); g.fx.float(cx(i), cy(i) - 84, title(p.f), { size: 15, life: 1.5 }); } } }); s.rain = Math.max(0, (s.rain || 0) - dt); tell();
+        update(dt) { if (!s.done) { s.left -= dt; if (s.left <= 0) { s.left = 0; g.lose({ why: 'Sunset came before the last order' }); return; } } s.pots.forEach((p, i) => { if (!p) return; const was = p.t; p.t += dt * (s.rain > 0 ? 3 : 1); p.kiss = Math.max(0, (p.kiss || 0) - dt * 1.6); if (was < grow && p.t >= grow) { g.sfx('ripe|pop', i); g.fx.ring(cx(i), cy(i) - 60, { to: 40, color: HUES[p.f.a][1] }); const key = `${p.f.s}${p.f.a}${p.f.p}`; if (!book[key]) { book[key] = 1; g.count('kind'); g.fx.float(cx(i), cy(i) - 84, title(p.f), { size: 15, life: 1.5 }); } } }); if (s.rain > 0) g.hold('shower', 1); s.rain = Math.max(0, (s.rain || 0) - dt); tell();
+          g.mood(s.left < day * 0.25 && !s.done ? 'dusk' : ['gate', 'sun', 'bees', 'post'][Math.min(3, orders.filter(o => o.done).length + (s.bred ? 1 : 0))], { bar: true });
           /* The bee brings a wild seed now and then. If a gene that an order needs has died out, the bee brings it back. */
-          s.bee = (s.bee === undefined ? 7 : s.bee) - dt; if (s.bee <= 0 && s.seeds.length < 5 && !s.done) { s.bee = g.tune('beeSeconds', [8, 11]); const f = any(), all = [...s.pots.filter(Boolean).map(p => p.f), ...s.seeds]; for (const o of orders) if (!o.done) for (const q of Object.keys(o.want)) if (!all.some(z => z[q] === o.want[q])) f[q] = o.want[q]; s.seeds.push(f); s.buzz = 1; g.sfx('claim'); g.fx.float(sx(s.seeds.length - 1), ty - 12, 'Wild seed', { size: 15 }); } s.buzz = Math.max(0, (s.buzz || 0) - dt * 0.7); },
+          s.bee = (s.bee === undefined ? 7 : s.bee) - dt; if (s.bee <= 0 && s.seeds.length < 5 && !s.done) { s.bee = g.tune('beeSeconds', [8, 11]); const f = any(), all = [...s.pots.filter(Boolean).map(p => p.f), ...s.seeds]; for (const o of orders) if (!o.done) for (const q of Object.keys(o.want)) if (!all.some(z => z[q] === o.want[q])) f[q] = o.want[q]; s.seeds.push(f); s.buzz = 1; g.sfx('wild|claim'); g.fx.float(sx(s.seeds.length - 1), ty - 12, 'Wild seed', { size: 15 }); } s.buzz = Math.max(0, (s.buzz || 0) - dt * 0.7); },
         draw(k) {
           const d = 1 - s.left / day; sky(k, g, d); if (s.rain > 0) for (let i = 0; i < 40; i++) { const y = (i * 53 + g.time * 620) % g.H, x = (i * 97) % 380; k.trail([[x, y], [x - 3, y + 14]], 'rgba(120,180,255,.6)', 2); }
           for (let r = 0; r < 2; r++) { const y = cy(r * 3) + 38, v = k.view || { x: 0, w: 360 }; k.rect(v.x - 20, y, v.w + 40, 12, '#b9794a'); k.rect(v.x - 20, y, v.w + 40, 4, '#d79a68'); k.rect(v.x - 20, y + 12, v.w + 40, 5, 'rgba(40,20,10,.18)'); }
@@ -2059,8 +2175,8 @@ html,body{margin:0;height:100%;background:#5fae6e;overflow:hidden;overscroll-beh
         },
         down(x, y) { if (s.done) return; for (let i = 0; i < 6; i++) if (Math.abs(x - cx(i)) < 56 && y > cy(i) - ph + 46 && y < cy(i) + 42 && ripe(s.pots[i])) { s.drag = { pot: i, x, y, far: 0, sx: x, sy: y }; g.sfx('pick'); return; } if (y > ty - 4) for (let i = 0; i < 5; i++) if (Math.abs(x - sx(i)) < 26 && s.seeds[i]) { s.drag = { seed: i, x, y, far: 0, sx: x, sy: y }; g.sfx('pick'); return; } },
         move(x, y) { const d = s.drag; if (!d) return; d.x = x; d.y = y; d.far = Math.max(d.far, Math.hypot(x - d.sx, y - d.sy)); s.over = null; const yy = y - 24; if (d.pot !== undefined) { for (let i = 0; i < 3; i++) if (GF.inside(ow(i), x, yy, 4) || GF.inside(ow(i), x, y, 0)) s.over = 'o' + i; if (GF.inside(bin, x, y, 8)) s.over = 'bin'; } if (!s.over) for (let i = 0; i < 6; i++) if (Math.abs(x - cx(i)) < 54 && yy > cy(i) - ph + 40 && yy < cy(i) + 46 && i !== d.pot) s.over = 'p' + i; },
-        up() { const d = s.drag, o = s.over; s.drag = null; s.over = null; if (!d) return; if (d.seed !== undefined) { if (d.far < 12) sow(d.seed); else if (o && o[0] === 'p') sow(d.seed, +o[1]); return; } if (!o) { if (d.far < 12) { const f = s.pots[d.pot].f; g.fx.float(cx(d.pot), cy(d.pot) - 80, title(f), { size: 15, life: 1.4 }); } return; } if (o[0] === 'o') give(d.pot, +o[1]); else if (o === 'bin') { s.pots[d.pot] = null; g.sfx('whoosh'); g.fx.burst(bin.x + 30, ty + 20, { n: 8, color: '#8fbf5a', speed: 100, size: 4 }); } else breed(d.pot, +o[1]); },
-        boost(id) { if (s.done) return false; if (id === 'rain') { s.rain = 6; g.sfx('whoosh'); return true; } if (s.seeds.length >= 5) return false; const o = orders.find(q => !q.done); if (!o) return false; s.seeds.push({ ...any(), ...o.want }); g.sfx('coin'); g.fx.float(sx(s.seeds.length - 1), ty - 10, 'Perfect seed', { size: 17 }); return true; },
+        up() { const d = s.drag, o = s.over; s.drag = null; s.over = null; if (!d) return; if (d.seed !== undefined) { if (d.far < 12) sow(d.seed); else if (o && o[0] === 'p') sow(d.seed, +o[1]); return; } if (!o) { if (d.far < 12) { const f = s.pots[d.pot].f; g.fx.float(cx(d.pot), cy(d.pot) - 80, title(f), { size: 15, life: 1.4 }); } return; } if (o[0] === 'o') give(d.pot, +o[1]); else if (o === 'bin') { s.pots[d.pot] = null; g.sfx('bin|whoosh'); g.fx.burst(bin.x + 30, ty + 20, { n: 8, color: '#8fbf5a', speed: 100, size: 4 }); } else breed(d.pot, +o[1]); },
+        boost(id) { if (s.done) return false; if (id === 'rain') { s.rain = 6; g.sfx('rain|whoosh'); return true; } if (s.seeds.length >= 5) return false; const o = orders.find(q => !q.done); if (!o) return false; s.seeds.push({ ...any(), ...o.want }); g.sfx('perfect|coin'); g.fx.float(sx(s.seeds.length - 1), ty - 10, 'Perfect seed', { size: 17 }); return true; },
         revive() { s.left = 30; },
         bot(dt) {
           if (s.done || (s.think -= dt) > 0) return; s.think = 0.75 + g.rng() * 0.6; const open = orders.map((o, i) => i).filter(i => !orders[i].done); for (let i = 0; i < 6; i++) if (ripe(s.pots[i])) for (const o of open) if (fits(s.pots[i].f, orders[o])) { give(i, o); return; }

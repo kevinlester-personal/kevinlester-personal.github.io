@@ -179,7 +179,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
 </style>
 </head>
 <body>
-<script>window.GF_BUILD={"mode":"web","version":"1.0.0","links":{"web":"https://kevinlester-personal.github.io/foxes-lie/","more":"../","privacy":"https://kevinlester-personal.github.io/privacy/","terms":"https://kevinlester-personal.github.io/terms/","support":"https://kevinlester-personal.github.io/support/"}};</script>
+<script>window.GF_BUILD={"mode":"web","version":"1.0.0","links":{"web":"https://kevinlester-personal.github.io/foxes-lie/","more":"../","privacy":"https://kevinlester-personal.github.io/privacy/","terms":"https://kevinlester-personal.github.io/terms/","support":"https://kevinlester-personal.github.io/support/"}};window.GF_TRACKS={"bpm":92,"beats":4,"pad":0.25,"mark":0.05,"open":"full","start":"steps","level":{"music":0.5,"cues":1,"air":0.8},"scenes":{"steps":{"mix":{"steps":1},"air":"woods"},"cat":{"mix":{"steps":1,"cat":1},"air":"woods"},"sly":{"mix":{"steps":1,"fox":1},"air":"woods"},"both":{"mix":{"steps":1,"cat":1,"fox":1},"air":"woods"},"full":{"mix":{"steps":1,"cat":1,"fox":1,"folk":1}},"last":{"mix":{"steps":1,"cat":1,"fox":1,"tense":1}}},"stems":{"cat":41.739125,"folk":41.739125,"fox":41.739125,"steps":41.739125,"tense":41.739125},"cues":{"tap":{"t":[[0.4,0.209],[0.6693,0.193],[0.9222,0.2]],"bend":0.04},"say":{"t":[[1.1823,0.449],[1.6912,0.621],[2.3725,0.341],[2.7739,0.676],[3.5104,0.62],[4.1908,0.585],[4.836,0.538],[5.4344,0.513],[6.0071,0.518]],"by":"turn","bend":0.02},"note":{"t":[[6.585,0.339],[6.9841,0.258],[7.3021,0.345],[7.7075,0.322],[8.0894,0.37]],"bend":0.06,"gap":0.08},"cat":{"t":[[8.5189,1.278],[9.8568,1.328],[11.2452,1.295],[12.5998,1.274],[13.934,1.274],[15.268,1.328]],"bend":0,"duck":[0.45,0.9]},"fox":{"t":[[16.6564,1.097],[17.813,1.154],[19.0274,1.205],[20.2927,1.297]],"bend":0,"duck":[0.45,0.9]},"step":{"t":[[21.6495,0.968],[22.6777,0.984],[23.7213,0.945],[24.7258,0.922],[25.708,0.969],[26.7369,0.922],[27.7186,0.949],[28.7272,0.881],[29.6679,0.913],[30.6413,0.842]],"by":"step","bend":0},"wrong":{"t":[[31.5434,1.287],[32.8902,1.32]],"bend":0,"duck":[0.12,1.3]},"heart":{"t":[[34.2701,1.408]],"bend":0,"duck":[0.4,0.9]},"coin":{"t":[[35.7383,0.482],[36.28,0.47],[36.8103,0.519],[37.3896,0.526]],"bend":0.02,"gap":0.06},"good":{"t":[[37.9753,0.958]],"bend":0},"bad":{"t":[[38.9935,0.76]],"bend":0},"gift":{"t":[[39.8133,1.992]],"bend":0,"duck":[0.3,1.6]},"win":{"t":[[41.8649,2.948]],"bend":0,"duck":[0,2.4]},"lose":{"t":[[44.8733,3.289]],"bend":0,"duck":[0,2.9]},"claim":{"t":[[39.8133,1.992]],"bend":0,"duck":[0.3,1.6]}},"loops":{"woods":{"at":48.3223,"len":11.5886,"vol":1}},"files":{"cat":"sound/cat.mp3?c71e35e0","folk":"sound/folk.mp3?3ff840a2","fox":"sound/fox.mp3?88790e37","steps":"sound/steps.mp3?53f2d95d","tense":"sound/tense.mp3?7dc13455","fx":"sound/fx.mp3?70b2eeb2"}};</script>
 <script>
 /* kit.js: the drawing, motion, particle and sound toolbox every game shares.
    No dependencies. Everything hangs off the GF global so games can be plain scripts. */
@@ -524,7 +524,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
   }
   GF.FX = FX;
 
-  /* ---------- sound: everything is synthesised, so there are no audio files to license or load ---------- */
+  /* ---------- sound: generated while you play, so a new game has sound without any files. band.js adds recorded music and effects. ---------- */
   const SCALES = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10], dorian: [0, 2, 3, 7, 9], lydian: [0, 2, 4, 6, 9], blues: [0, 3, 5, 6, 10] };
   const TIMBRE = { pluck: 'triangle', bell: 'sine', chip: 'square', soft: 'sine', buzz: 'sawtooth' };
   class Sound {
@@ -541,6 +541,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
         this.musicBus = this.ac.createGain(); this.musicBus.gain.value = 0; this.musicBus.connect(this.master);
         const n = this.ac.sampleRate * 0.5, buf = this.ac.createBuffer(1, n, this.ac.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = buf;
+        if (this.wire) this.wire();
         if (this.wantMusic) this.music(true);
       } catch (e) { this.ac = null; }
     }
@@ -561,8 +562,11 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       g.gain.setValueAtTime(o.vol ?? 0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
       s.connect(f); f.connect(g); g.connect(o.bus || this.fxBus); s.start(t, Math.random() * 0.2); s.stop(t + len + 0.02);
     }
-    play(name, step = 0) {
-      if (!this.sfxOn || !this.ac) return;
+    /* For games with recorded sound: see band.js. */
+    load() {} scene() {} hold() {} muffle() {}
+    /* 'cast|whoosh' is a sound that only some games have, and the general one for all others. 'bad+hit' is two at once. */
+    play(name, step = 0) { if (this.sfxOn && this.ac) for (const n of name.split('|').pop().split('+')) if (n) this.make(n, step); }
+    make(name, step) {
       const T = (s, l, o) => this.tone(this.hz(s), l, o);
       switch (name) {
         case 'tap': T(7 + step, 0.07, { vol: 0.16 }); break;
@@ -610,6 +614,112 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
     }
   }
   GF.Sound = Sound;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+</script>
+<script>
+/* band.js: recorded sound. A game with a folder in assets/sound is played by real instruments. Its music comes in layers that follow
+   the round, and its effects are its own. The generated sounds of kit.js fill in while the files load, and when they cannot. */
+(function (root) {
+  'use strict';
+  const GF = root.GF || (root.GF = {}), { clamp, lerp } = GF.math;
+
+  const bytes = async src => {
+    if (!src.startsWith('data:')) { const r = await root.fetch(src); if (!r.ok) throw new Error(`${src}: ${r.status}`); return r.arrayBuffer(); }
+    const s = root.atob(src.slice(src.indexOf(',') + 1)), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out.buffer;
+  };
+  /* Unpacked sound is big: half a minute is 11 MB. Phones with very little memory get a lower rate. */
+  const decode = data => new Promise((done, fail) => {
+    const Off = root.OfflineAudioContext || root.webkitOfflineAudioContext, small = root.navigator && root.navigator.deviceMemory <= 2; let ac;
+    try { ac = new Off(2, 1, small ? 32000 : 48000); } catch (e) { ac = new Off(2, 1, 44100); }
+    const p = ac.decodeAudioData(data, done, fail); if (p && p.catch) p.catch(fail); // older iPhones only know the callbacks
+  });
+  /* Browsers start an MP3 a few hundredths of a second late, each by its own amount. A click near the start of the effects shows how late. */
+  const clickAt = b => { const d = b.getChannelData(0), n = Math.min(d.length, Math.round(b.sampleRate * 0.35)); let at = 0; for (let i = 1; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[at])) at = i; return at / b.sampleRate - 0.001; };
+
+  class Band extends GF.Sound {
+    /* kit is assets/sound/<game>/sound.json: scenes say which layers play, cues where each effect is, loops what can go on for ever. */
+    constructor(o, kit) { super(o); this.kit = kit; this.buf = {}; this.late = 0; this.layer = {}; this.loop = {}; this.said = {}; this.now = kit.open; this.ducked = { to: 1, until: 0 }; }
+
+    /* Fetches what the opening needs first, then the rest. */
+    load() {
+      if (this.loading) return this.loading;
+      const k = this.kit, early = new Set(['fx', ...Object.keys(k.scenes[k.open].mix), ...Object.keys(k.scenes[k.start].mix)]), names = Object.keys(k.files);
+      const get = async n => { const b = await decode(await bytes(k.files[n])); if (n === 'fx') this.late = clickAt(b) - k.mark; this.buf[n] = b; this.join(n); };
+      this.loading = Promise.all(names.filter(n => early.has(n)).map(get)).then(() => { this.ready = true; this.music(this.wantMusic); return Promise.all(names.filter(n => !early.has(n)).map(get)); })
+        .catch(e => { this.failed = e; if (!this.ready) this.music(this.wantMusic); });
+      return this.loading;
+    }
+
+    /* Called by unlock(), once the browser allows sound. Music runs through a muffler and two volume steps, effects go straight out. */
+    wire() {
+      const a = this.ac, gain = (v, to) => { const g = a.createGain(); g.gain.value = v; g.connect(to); return g; }, m = this.master;
+      for (const [k, v] of [['threshold', -7], ['knee', 6], ['ratio', 16], ['attack', 0.003], ['release', 0.16]]) m[k].value = v; // only catches peaks: the mix itself is already level
+      this.cues = gain(this.kit.level.cues, m); this.airs = gain(0, m); this.holds = gain(1, m);
+      this.out = gain(0, m); this.step1 = gain(1, this.out); this.step2 = gain(1, this.step1); this.muff = a.createBiquadFilter(); this.muff.type = 'lowpass'; this.muff.frequency.value = 20000; this.muff.Q.value = 0.4; this.muff.connect(this.step2);
+    }
+    /* Glides to a value from wherever it is now. */
+    glide(p, v, time = 0.1, at = this.ac.currentTime) { p.cancelScheduledValues(at); p.setTargetAtTime(v, at, time); }
+    spin(buffer, from, len, start, at, to) { const s = this.ac.createBufferSource(), g = this.ac.createGain(); s.buffer = buffer; s.loop = true; s.loopStart = from; s.loopEnd = from + len; g.gain.value = 0; s.connect(g); g.connect(to); s.start(at, start); return { s, g }; }
+
+    /* All layers run in step from the same moment, most of them silent. */
+    join(n) {
+      const len = this.kit.stems[n]; if (!len || !this.buf[n] || !this.playing || this.layer[n]) return;
+      const at = this.ac.currentTime + 0.06, pad = this.kit.pad; if (this.zero === undefined) this.zero = at;
+      this.layer[n] = this.spin(this.buf[n], pad, len, pad + (at - this.zero) % len, at, this.muff); this.blend(at, n);
+    }
+    get mix() { return (this.kit.scenes[this.now] || {}).mix || {}; }
+    blend(at, only) { for (const n in this.layer) if (!only || n === only) { const v = this.mix[n] || 0, was = this.layer[n].v || 0; this.layer[n].v = v; this.glide(this.layer[n].g.gain, v, v > was ? 0.09 : 0.22, at); } }
+    /* Music that fits the moment. It changes on the next beat, or when asked on the next bar (bar) or this very instant (now). */
+    scene(name, o = {}) {
+      const k = this.kit; if (name === 'open' || name === 'start') name = k[name];
+      if (!k.scenes[name] || (name === this.now && !!o.soft === !!this.soft)) return; const fresh = name !== this.now; this.now = name; this.soft = !!o.soft; if (!this.ac) return;
+      if (fresh && this.playing) { const step = (60 / k.bpm) * (o.bar ? k.beats : 1), t = this.ac.currentTime + 0.02; this.blend(o.now ? t : this.zero + Math.ceil((t - this.zero) / step) * step); }
+      this.dim(); this.weather();
+    }
+    /* Behind a menu, or in a quiet moment, the band plays on next door. */
+    muffle(on) { if (this.away === !!on) return; this.away = !!on; if (this.ac) { this.dim(); this.weather(); this.glide(this.holds.gain, on ? 0 : 1, 0.05); } }
+    dim() { const q = this.away || this.soft; this.glide(this.muff.frequency, q ? 520 : 20000, q ? 0.08 : 0.16); this.glide(this.step2.gain, q ? 0.72 : 1, 0.12); }
+    /* The sound of the place itself: waves, crickets, dripping water. */
+    weather() {
+      const want = this.sfxOn && this.buf.fx && this.wantMusic ? (this.kit.scenes[this.now] || {}).air : null; if (want && !this.loop[want]) this.start(want, this.airs);
+      for (const n in this.kit.scenes) { const a = this.kit.scenes[n].air; if (a && this.loop[a]) this.glide(this.loop[a].g.gain, a === want ? this.kit.loops[a].vol ?? 1 : 0, 0.7); }
+      this.glide(this.airs.gain, this.away ? this.kit.level.air * 0.15 : this.kit.level.air, 0.3);
+    }
+    start(n, to) { const l = this.kit.loops[n], from = l.at + this.late; return (this.loop[n] = this.spin(this.buf.fx, from, l.len, from + Math.random() * l.len * 0.9, this.ac.currentTime, to)); }
+
+    music(on) {
+      this.wantMusic = on; if (this.failed && !this.ready) return super.music(on); if (!this.ac || !this.out) return;
+      clearTimeout(this.nap); if (on && this.ac.state === 'suspended' && this.ac.resume) this.ac.resume().catch(() => {});
+      const go = !!(on && this.musicOn && this.ready); this.glide(this.out.gain, go ? this.kit.level.music : 0, go ? 0.25 : 0.08);
+      if (go && !this.playing) { this.playing = true; this.zero = undefined; for (const n in this.kit.stems) this.join(n); }
+      if (!go && this.playing) { this.playing = false; const t = this.ac.currentTime + 0.5; for (const n in this.layer) this.layer[n].s.stop(t); this.layer = {}; }
+      this.weather(); if (!on && this.ac.suspend) this.nap = setTimeout(() => { if (!this.wantMusic) this.ac.suspend().catch(() => {}); }, 600); // a page in the background costs no battery
+    }
+    /* The music steps back so a big moment can be heard: to is what is left of it, for so many seconds. */
+    duck(to, time) {
+      const t = this.ac.currentTime, d = this.ducked, going = t < d.until; d.to = going ? Math.min(d.to, to) : to; d.until = Math.max(d.until, t + time); const p = this.step1.gain;
+      p.cancelScheduledValues(t); p.setTargetAtTime(d.to, t, 0.03); p.setTargetAtTime(1, d.until, 0.3);
+    }
+
+    /* 'snap|bad+hit': this game's own snap, or the general sounds when it has none. step is the pitch of the general sound, and picks the
+       recording too, unless o.take does. */
+    play(name, step, o = {}) {
+      if (!this.sfxOn || !this.ac) return; const c = this.buf.fx && name.split('|').map(n => this.kit.cues[n]).find(Boolean); if (!c) return super.play(name, step);
+      const t = this.ac.currentTime, last = this.said[c.t[0][0]] || (this.said[c.t[0][0]] = { at: -9, i: -1 }); if (c.gap && t - last.at < c.gap) return; last.at = t;
+      const n = c.t.length; let i = Math.round(o.take ?? step ?? (c.by === 'turn' ? last.i + 1 : 0)); i = c.by === 'step' ? clamp(i, 0, n - 1) : c.by === 'turn' ? ((i % n) + n) % n : Math.floor(Math.random() * n); if (!c.by && n > 1 && i === last.i) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n; last.i = i;
+      const s = this.ac.createBufferSource(), g = this.ac.createGain(), bend = c.bend ?? 0.03; s.buffer = this.buf.fx; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * bend);
+      g.gain.value = (c.vol ?? 1) * (o.vol ?? 1) * (bend ? 0.88 + Math.random() * 0.24 : 1); s.connect(g); g.connect(this.cues); s.start(t, Math.max(0, c.t[i][0] + this.late - 0.002), c.t[i][1] + 0.03); if (c.duck) this.duck(...c.duck);
+    }
+    /* Goes on for as long as the game keeps calling it, and fades by itself when the calls stop: a pause, a loss, a menu. */
+    hold(name, v = 0) {
+      const l = this.kit.loops[name]; if (!l || !this.ac || !this.buf.fx) return; let h = this.loop[name]; v = this.sfxOn ? clamp(v, 0, 1) : 0; const t = this.ac.currentTime;
+      if (!h) { if (!v) return; h = this.start(name, this.holds); h.at = -9; } if (t - h.at < 0.05 || (!v && !h.v)) return; h.at = t; h.v = v;
+      const p = h.g.gain; p.cancelScheduledValues(t); p.setTargetAtTime(v ** 1.4 * (l.vol ?? 1), t, 0.04); p.setTargetAtTime(0, t + 0.25, 0.06);
+      if (l.rate) this.glide(h.s.playbackRate, lerp(l.rate[0], l.rate[1], v), 0.06);
+    }
+  }
+  GF.Band = Band;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 
 </script>
@@ -1189,7 +1299,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
   /* A skin may change the backdrop colours and the playing pieces. */
   GF.skinned = (pal, skin = {}) => ({ ...pal, ...Object.fromEntries(['bg', 'bg2', 'sky', 'accent', 'accent2', 'pieces'].filter(k => skin[k]).map(k => [k, skin[k]])) });
 
-  const silent = { play() {}, music() {}, unlock() {} };
+  const silent = { play() {}, music() {}, unlock() {}, scene() {}, hold() {} };
 
   class Round {
     constructor(o) {
@@ -1216,7 +1326,11 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
     coin(n = 1, x, y) { if (this.over) return; this.coins += n; this.sfx('coin'); if (x !== undefined) { this.fx.burst(x, y, { n: 6, color: '#ffd34d', speed: 120, size: 3 }); this.fx.float(x, y - 10, '+' + n, { color: '#ffd34d', size: 18 }); } }
     goal(text, part) { this.goalText = text; this.goalPart = part === undefined ? null : clamp(part, 0, 1); }
     count(id, n = 1) { this.onCount(id, n); }
-    sfx(name, step) { this.sound.play(name, step); }
+    /* 'snap|bad' plays this game's own snap, or the general "bad" when it has no recordings. */
+    sfx(name, step, o) { this.sound.play(name, step, o); }
+    /* The music for this moment and a sound that lasts, both for games with recordings. Call them as often as you like. */
+    mood(name, o) { this.sound.scene(name, o); }
+    hold(name, strength) { this.sound.hold(name, strength); }
     haptic(kind = 'light') { this.buzz(kind); }
     /* Ask the player to type something short. The answer goes to done(text), or null when they skip it or nobody is there to type. */
     ask(o, done) { if (this.onAsk) this.onAsk(o, done); else done(null); }
@@ -1534,7 +1648,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       if (!this.def) throw new Error(`There is no game module called "${this.spec.mechanic}"`);
       this.pf = new GF.Platform(this.spec); this.calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches; this.auto = !!o.auto;
       this.fx = new GF.FX(this.calm); this.clock = new GF.Clock(); this.t = 0; this.view = 'home'; this.layers = []; this.log = []; this.wipe = null; this.speed = { wait: 1.2, n: 0, sum: 0, slow: 0, cut: 1, was: 0, done: false }; if (this.pf.mode === 'native' && this.pf.os === 'android') Object.assign(this.speed, { light: true, cut: 0.5, wait: 0.1 });
-      this.sound = new GF.Sound({ ...this.spec.sound, seed: hash(this.spec.id) });
+      const kit = o.tracks || root.GF_TRACKS, tune = { ...this.spec.sound, seed: hash(this.spec.id) }; this.sound = kit && GF.Band ? new GF.Band(tune, kit) : new GF.Sound(tune);
     }
 
     async start() {
@@ -1550,6 +1664,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       this.raf = root.requestAnimationFrame(tick);
       const splash = this.pf.plugin('SplashScreen'); if (splash) splash.hide();
       if (this.pf.mode === 'native') this.recover().catch(() => {});
+      if (!this.auto) setTimeout(() => this.sound.load(), 200); // the picture first, then the band
       return this;
     }
     destroy() { root.cancelAnimationFrame(this.raf); this.sound.music(false); this.off.forEach(f => f()); this.el.remove(); }
@@ -1731,7 +1846,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
 
     /* ---------- home ---------- */
     home() {
-      this.closeAll(); this.round = null; this.paused = false; this.demo = this.def.scene ? null : this.newDemo(); this.sync(); this.show('home'); this.wipe = this.calm || !this.t ? null : { p: 0, color: this.spec.look.palette.accent };
+      this.closeAll(); this.round = null; this.paused = false; this.demo = this.def.scene ? null : this.newDemo(); this.sync(); this.sound.scene('open'); this.show('home'); this.wipe = this.calm || !this.t ? null : { p: 0, color: this.spec.look.palette.accent };
       const s = this.meta.s;
       if (this.meta.missed) { this.meta.missed = null; this.toast('Last season’s rewards are in your wallet', 'gift'); }
       if (!this.dailyShown && s.rounds >= 2 && this.meta.dailyReady()) { this.dailyShown = true; setTimeout(() => { if (this.view === 'home' && !this.layers.length) this.daily(); }, 450); }
@@ -1740,13 +1855,13 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
     /* ---------- playing ---------- */
     makeRound(o) {
       const s = this.meta.s;
-      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x) => this.sfx(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
+      return new GF.Round({ spec: this.spec, W: 360, H: this.H, top: this.room.top, under: this.H - this.room.bottom, fx: new GF.FX(this.calm), sound: this.auto ? null : { play: (n, x, y) => this.sound.play(n, x, y), scene: (n, x) => this.sound.scene(n, x), hold: (n, x) => this.sound.hold(n, x) }, haptic: k => this.haptic(k), skin: this.skin, best: s.best, level: s.level, boosters: this.spec.boosters, onCount: (id, n) => this.meta.count(id, n), keep: s.keep, gift: this.gift, onAsk: this.auto ? null : (q, done) => this.askFor(q, done), ...o });
     }
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
       this.ui.boosts.innerHTML = this.spec.boosters.map(b => `<button class="boost" data-do="boost" data-id="${esc(b.id)}" aria-label="${esc(b.name)}: ${esc(b.desc || '')}">${icon(b.icon || b.id)}<b></b></button>`).join(''); this.boostCounts(); this.measure();
       const how = o.today ? { day: m.todayKey(), level: m.todayLevel(), best: m.today().best, keep: this.def.dayKeep ? this.def.dayKeep() : {} } : { ...(o.level ? { level: o.level, visit: !!o.visit } : m.mercy()), ...(o.seed !== undefined ? { seed: o.seed } : ch ? { seed: ch.seed } : {}) };
-      const r = this.makeRound({ ...how, onEnd: res => this.ended(r, res) });
+      this.sound.scene('start'); const r = this.makeRound({ ...how, onEnd: res => this.ended(r, res) });
       this.round = r; this.toneAt = 0.1; if (!this.calm) this.wipe = { p: 0, color: this.spec.look.palette.accent };
       const help = this.spec.howto || this.def.howto, fresh = s.rounds < 3 && help && !this.auto; this.ui.tip.hidden = !(fresh || ch); this.ui.tip.style.opacity = 1; this.ui.tip.textContent = ch ? `Beat ${num(ch.score)} points` : help; this.shown = {}; this.hud();
       this.track('start', { level: r.level, ...(r.day ? { day: r.day } : {}) }); this.sound.music(true);
@@ -1777,7 +1892,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
     }
     async ended(r, res) {
       await wait(this.auto ? 1500 : res.won ? 1350 : 950); if (this.round !== r) return;
-      if (this.auto) return this.play();
+      if (this.auto) return this.play(); this.sound.scene('open');
       if (r.canRevive() && this.meta.s.rounds > 0 && (await this.offerContinue(r))) { if (this.round === r) { r.revive(); this.shown = {}; this.sfx('good'); } return; }
       if (this.round !== r) return;
       const got = this.meta.finish(res); this.save(); this.results(res, got);
@@ -1802,7 +1917,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       if (record && !levels && m.s.rounds > 2) this.fx.confetti(360, this.H, this.skin.pieces || this.spec.look.palette.pieces);
       const can = () => !doubled && got.coins > 0 && this.spec.ads.rewarded.includes('double') && this.canWatch(), pass = this.spec.pass, coins = () => got.coins * (doubled ? 2 : 1) + (got.extra ? got.extra.coins : 0);
       const next = levels && won && !today && !res.visit ? 'Next level' : today && today.done && won ? 'Again' : levels && !won ? 'Try again' : 'Play again', note = today ? (today.done ? `${today.run > 1 ? some(today.run, 'day') + ' in a row. ' : ''}A new one starts at midnight.` : 'You can try it as often as you like today.') : levels ? (won || res.visit ? '' : this.mercyNote()) : `Best ${num(m.s.best)}`;
-      const L = this.open({ mid: true, closable: false, title, html: () => `<div class="stars" role="img" aria-label="${res.stars} out of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= res.stars ? 'on' : ''}" style="animation-delay:${i * 0.14}s">${icon('star').replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('')}</div>
+      this.sound.scene('open'); const L = this.open({ mid: true, bright: true, closable: false, title, html: () => `<div class="stars" role="img" aria-label="${res.stars} out of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= res.stars ? 'on' : ''}" style="animation-delay:${i * 0.14}s">${icon('star').replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('')}</div>
         ${levels ? '' : `<p class="center total" data-total>${num(res.score)}</p>`}${res.why ? `<p class="center">${esc(res.why)}</p>` : ''}${note ? `<p class="center muted">${note}</p>` : ''}
         <div class="got center">${this.bits({ coins: coins() })}</div>
         <div><div class="meter"><i style="width:${m.tierProgress() * 100}%"></i></div><p class="center muted">${esc(m.season().name)} pass, tier ${m.tier()} of ${pass.tiers}</p></div>
@@ -1860,7 +1975,7 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       this.el.insertBefore(n, this.over); this.layers.push(L); this.guard(); void box.offsetWidth; box.classList.add('on'); n.querySelector('.veil').classList.add('on'); box.focus({ preventScroll: true }); if (o.after) o.after(L);
       return L;
     }
-    guard() { this.frame.inert = this.layers.length > 0; this.layers.forEach((l, i) => { l.n.inert = i < this.layers.length - 1; }); }
+    guard() { this.frame.inert = this.layers.length > 0; this.sound.muffle(this.layers.some(l => !l.o.bright)); this.layers.forEach((l, i) => { l.n.inert = i < this.layers.length - 1; }); }
     closeAll() { for (const l of this.layers.slice().reverse()) { l.o.onClose = l.o.onClose && l.o.keep ? l.o.onClose : null; l.close(); } }
     back() { const l = this.layers[this.layers.length - 1]; if (l) { if (l.o.closable) l.close(); return true; } if (this.view === 'play' && this.round && !this.round.over) { this.pause(); return true; } return false; }
     toast(text, ic) { const t = node(`<div class="toast">${ic ? icon(ic) : ''}<span>${esc(text)}</span></div>`); this.toasts.appendChild(t); setTimeout(() => t.remove(), 2600); while (this.toasts.children.length > 2) this.toasts.firstChild.remove(); }
@@ -2045,11 +2160,14 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
       const [cols, rows] = SIZES[Math.min(SIZES.length - 1, g.level <= 13 ? g.level - 1 : 9 + (g.level % 4))], pz = puzzle(g, cols, rows), n = pz.n, low = g.bottom - g.top < 470, talkH = low ? 62 : 76, keyH = low ? 53 : 60, panel = talkH + keyH + 22, areaT = g.top + 34, areaH = g.bottom - panel - areaT, gap = 7, cw = Math.min(132, (348 - gap * (cols - 1)) / cols), ch = Math.min(cw * 1.42, (areaH - gap * (rows - 1)) / rows), x0 = 180 - (cw * cols + gap * (cols - 1)) / 2, y0 = areaT + (areaH - ch * rows - gap * (rows - 1)) / 2, small = ch < 112;
       const s = { mark: Array(n).fill(0), note: Array(n).fill(0), flip: Array(n).fill(0), hearts: 3, sel: 0, press: 0, wrong: 0, notes: false, think: 1.4 }, box = i => ({ x: x0 + (i % cols) * (cw + gap), y: y0 + Math.floor(i / cols) * (ch + gap), w: cw, h: ch }), py = g.bottom - panel + 8;
       const ky = py + talkH + 8, cat = { x: 14, y: ky, w: 136, h: keyH }, fox = { x: 158, y: ky, w: 136, h: keyH }, pen = { x: 302, y: ky, w: 46, h: keyH }, isFox = i => !!(pz.key >> i & 1), left = () => s.mark.filter(m => !m).length, tell = () => g.goal(`${n - left()} of ${n}`, (n - left()) / n);
-      const reveal = (i, free) => { s.mark[i] = isFox(i) ? 2 : 1; s.flip[i] = 1; const b = box(i); g.sfx(isFox(i) ? 'coin' : 'good'); g.sfx('merge', n - left()); g.haptic('medium'); g.fx.burst(b.x + cw / 2, b.y + ch * 0.34, { n: 14, shape: 'star', color: isFox(i) ? '#ff9a4d' : '#9be07a', speed: 190, size: 5 }); if (!free) g.count('unmask'); tell(); if (!left()) { g.coin(6 + n, 180, y0 + 40); g.after(800, () => g.win({ stars: clamp(s.hearts, 1, 3) })); } else if (s.mark[s.sel]) { for (let q = 1; q <= n; q++) if (!s.mark[(s.sel + q) % n]) { s.sel = (s.sel + q) % n; break; } } };
-      const guess = f => { const i = s.sel; if (s.mark[i] || !left()) return; if (s.notes) { s.note[i] = s.note[i] === (f ? 2 : 1) ? 0 : f ? 2 : 1; g.sfx('tick'); return; } if (f === isFox(i)) return reveal(i); s.hearts--; s.wrong = 0.5; const b = box(i); g.sfx('bad'); g.haptic('heavy'); g.fx.shake(7, 0.3); g.fx.float(b.x + cw / 2, b.y + 20, 'Not a ' + (f ? 'fox' : 'cat'), { size: 19, color: '#ffc9b8' }); g.fx.burst(b.x + cw / 2, b.y + ch / 3, { n: 10, shape: 'heart', color: '#ff5d6c', speed: 160, size: 6 }); if (s.hearts <= 0) g.after(700, () => g.lose({ why: 'Three wrong guesses' })); };
+      const reveal = (i, free) => { s.mark[i] = isFox(i) ? 2 : 1; s.flip[i] = 1; const b = box(i); g.sfx(isFox(i) ? 'fox|coin' : 'cat|good'); g.sfx('step|merge', n - left()); g.haptic('medium'); g.fx.burst(b.x + cw / 2, b.y + ch * 0.34, { n: 14, shape: 'star', color: isFox(i) ? '#ff9a4d' : '#9be07a', speed: 190, size: 5 }); if (!free) g.count('unmask'); tell(); if (!left()) { g.coin(6 + n, 180, y0 + 40); g.after(800, () => g.win({ stars: clamp(s.hearts, 1, 3) })); } else if (s.mark[s.sel]) { for (let q = 1; q <= n; q++) if (!s.mark[(s.sel + q) % n]) { s.sel = (s.sel + q) % n; break; } } };
+      const guess = f => { const i = s.sel; if (s.mark[i] || !left()) return; if (s.notes) { s.note[i] = s.note[i] === (f ? 2 : 1) ? 0 : f ? 2 : 1; g.sfx('note|tick'); return; } if (f === isFox(i)) return reveal(i); s.hearts--; s.wrong = 0.5; const b = box(i); g.sfx('wrong|bad'); if (s.hearts === 1) g.after(900, () => g.sfx('heart|')); g.haptic('heavy'); g.fx.shake(7, 0.3); g.fx.float(b.x + cw / 2, b.y + 20, 'Not a ' + (f ? 'fox' : 'cat'), { size: 19, color: '#ffc9b8' }); g.fx.burst(b.x + cw / 2, b.y + ch / 3, { n: 10, shape: 'heart', color: '#ff5d6c', speed: 160, size: 6 }); if (s.hearts <= 0) g.after(700, () => g.lose({ why: 'Three wrong guesses' })); };
       tell();
       return {
-        update(dt) { s.wrong = Math.max(0, s.wrong - dt); for (let i = 0; i < n; i++) s.flip[i] = Math.max(0, s.flip[i] - dt * 2.2); },
+        update(dt) {
+          const cats = s.mark.includes(1), foxes = s.mark.includes(2); g.mood(s.hearts === 1 && left() ? 'last' : left() < n / 2 ? 'full' : cats && foxes ? 'both' : cats ? 'cat' : foxes ? 'sly' : 'steps'); // every animal you unmask joins the band
+          s.wrong = Math.max(0, s.wrong - dt); for (let i = 0; i < n; i++) s.flip[i] = Math.max(0, s.flip[i] - dt * 2.2);
+        },
         draw(k) {
           forest(k, g, g.H * 0.42); for (let i = 0; i < 3; i++) k.fade(i < s.hearts ? 1 : 0.25, () => k.heart(156 + i * 24, g.top + 16, 20, i < s.hearts ? '#ff5d6c' : '#3a2a30'));
           const talk = pz.lines[s.sel], lit = s.mark[s.sel] ? [] : talk.who;
@@ -2066,8 +2184,8 @@ html,body{margin:0;height:100%;background:#b8562c;overflow:hidden;overscroll-beh
           k.button(cat, 'Cat', { color: '#79c257', down: s.press === 1, off: !!m, sub: s.notes ? 'note' : 'tells the truth', art: (q, x, y, z) => q.critter('cat', x, y, z) }); k.button(fox, 'Fox', { color: '#f0803c', down: s.press === 2, off: !!m, sub: s.notes ? 'note' : 'always lies', art: (q, x, y, z) => q.critter('fox', x, y, z) });
           k.button(pen, '', { color: s.notes ? g.pal.accent : '#fff3df', down: s.press === 3 }); k.thing('pencil', pen.x + 23, pen.y + keyH * 0.36, 30, undefined, 0); k.label('Note', pen.x + 23, pen.y + keyH * 0.74, 10.5, { color: '#5b3b2b' });
         },
-        down(x, y) { s.press = GF.inside(cat, x, y, 3) ? 1 : GF.inside(fox, x, y, 3) ? 2 : GF.inside(pen, x, y, 3) ? 3 : 0; if (s.press) return; for (let i = 0; i < n; i++) if (GF.inside(box(i), x, y, 3)) { s.sel = i; g.sfx('tap'); g.haptic('light'); } },
-        up(x, y) { const p = s.press; s.press = 0; if (p === 1 && GF.inside(cat, x, y, 12)) guess(false); if (p === 2 && GF.inside(fox, x, y, 12)) guess(true); if (p === 3 && GF.inside(pen, x, y, 12)) { s.notes = !s.notes; g.sfx('tick'); } },
+        down(x, y) { s.press = GF.inside(cat, x, y, 3) ? 1 : GF.inside(fox, x, y, 3) ? 2 : GF.inside(pen, x, y, 3) ? 3 : 0; if (s.press) return; for (let i = 0; i < n; i++) if (GF.inside(box(i), x, y, 3)) { s.sel = i; g.sfx(s.mark[i] ? 'tap' : 'say|tap', i); g.haptic('light'); } },
+        up(x, y) { const p = s.press; s.press = 0; if (p === 1 && GF.inside(cat, x, y, 12)) guess(false); if (p === 2 && GF.inside(fox, x, y, 12)) guess(true); if (p === 3 && GF.inside(pen, x, y, 12)) { s.notes = !s.notes; g.sfx('note|tick'); } },
         boost(id) { if (!left()) return false; if (id === 'heart') { if (s.hearts >= 5) return false; s.hearts++; g.fx.burst(180, g.top + 14, { n: 10, shape: 'heart', color: '#ff5d6c', speed: 140, size: 7 }); return true; } if (s.mark[s.sel]) return false; reveal(s.sel, true); return true; },
         revive() { s.hearts = 1; },
         bot(dt) { if ((s.think -= dt) > 0 || !left()) return; s.think = 1.6 + g.rng() * 1.4 + n * 0.06; const open = [...Array(n).keys()].filter(i => !s.mark[i]); s.sel = g.rng.pick(open); s.notes = false; guess(isFox(s.sel) !== (g.rng() < 0.06 + g.heat * 0.05)); },
