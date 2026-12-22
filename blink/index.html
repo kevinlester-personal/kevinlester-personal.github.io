@@ -115,7 +115,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
 .gf .sheet .x{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:20px;flex:none}
 .gf .body{overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:2px 16px 4px;-webkit-overflow-scrolling:touch}
 .gf .body>*+*{margin-top:12px}
-.gf .center{text-align:center}
+.gf .center{text-align:center;text-wrap:balance}
 .gf p{margin:0}.gf p svg{display:inline-block;vertical-align:-.16em;font-size:1.2em}
 .gf .muted{opacity:.78;font-size:15px}
 .gf h3{margin:18px 0 0;font:800 17px/1.2 ui-rounded,system-ui,sans-serif}
@@ -683,7 +683,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
   }
 
   const fresh = spec => ({
-    v: 1, coins: spec.economy.startCoins, gems: spec.economy.startGems, level: 1, best: 0, rounds: 0, wins: 0, streak: 0,
+    v: 1, coins: spec.economy.startCoins, gems: spec.economy.startGems, level: 1, best: 0, rounds: 0, wins: 0, streak: 0, tries: 0,
     skins: ['default'], skin: 'default', noAds: false, freeRewards: false, payer: false, spent: 0,
     boosters: Object.fromEntries(spec.boosters.map(b => [b.id, b.start ?? 2])),
     pass: { season: -1, xp: 0, premium: false, free: [], paid: [] },
@@ -856,13 +856,15 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
     todayPrize() { return { coins: 150, xp: 20 }; }
 
     /* ---- end of a round ---- */
+    /* After two losses in a row a level comes with a new setup and gets a little easier, so nobody stays stuck on one bad deal. */
+    mercy(n = this.s.tries) { return n < 2 ? { retry: 0, ease: 0 } : { retry: Math.floor(n / 2), ease: Math.min(0.6, (n - 1) * 0.12) }; }
     finish(r) {
       const s = this.s, e = this.spec.economy, stars = r.stars || 0, beat = !r.day && !r.visit && r.score > s.best && s.best > 0, extra = r.day ? this.finishToday(r) : null;
       s.rounds++; s.ads.since++;
       const coins = Math.round((e.coinsPerRound + stars * e.coinsPerStar + (e.scorePerCoin ? r.score / e.scorePerCoin : 0)) * (r.won === false && r.mode === 'levels' ? 0.4 : 1)) + (r.coins || 0);
       s.coins += coins;
       if (r.won) s.wins++;
-      if (!r.day && !r.visit) { if (r.mode === 'levels') { s.streak = r.won ? s.streak + 1 : 0; if (r.won) s.level = Math.max(s.level, (r.level || s.level) + 1); } if (r.score > s.best) s.best = Math.round(r.score); }
+      if (!r.day && !r.visit) { if (r.mode === 'levels') { s.streak = r.won ? s.streak + 1 : 0; s.tries = r.won ? 0 : s.tries + 1; if (r.won) s.level = Math.max(s.level, (r.level || s.level) + 1); } if (r.score > s.best) s.best = Math.round(r.score); }
       // most XP comes from goals, so a season lasts most of its 28 days; rounds add a little, up to a daily limit
       const xp = Math.min(3 + stars, Math.max(1, 60 - s.missions.xp)); s.missions.xp += xp; const tiers = this.addXp(xp) + (extra ? this.addXp(extra.xp) : 0);
       if (extra) s.coins += extra.coins;
@@ -1196,7 +1198,8 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       this.W = o.W || 360; this.H = o.H || 720; this.top = o.top ?? 84; this.bottom = this.H - (o.under ?? 24);
       this.mode = this.def.mode; this.level = o.level || 1;
       // day: the date of a daily challenge, which gives every player the same round. visit: a level opened from a friend's link.
-      this.day = o.day || ''; this.visit = !!o.visit; this.seed = this.day ? GF.math.hash(this.spec.id + ':day:' + this.day) : o.seed ?? ((Math.random() * 1e9) | 0);
+      // ease: how much easier than usual, 0 to 0.6, after losing the same level several times.
+      this.day = o.day || ''; this.visit = !!o.visit; this.ease = this.day || this.visit ? 0 : clamp(o.ease || 0, 0, 0.6); this.seed = this.day ? GF.math.hash(this.spec.id + ':day:' + this.day) : o.seed ?? ((Math.random() * 1e9) | 0);
       this.rng = rng(this.mode === 'levels' && !this.day ? GF.math.hash(this.spec.id + ':' + this.level) + (o.retry || 0) * 7919 : this.seed);
       this.fx = o.fx || new GF.FX(false); this.clock = new GF.Clock(); this.sound = o.sound || silent; this.buzz = o.haptic || (() => {});
       this.skin = o.skin || {}; this.pal = GF.skinned(this.spec.look.palette, this.skin); this.colors = this.pal.pieces;
@@ -1206,7 +1209,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       this.state = this.def.start(this) || {};
     }
     /* How hard it is right now, 0 to 1. Levels climb slowly; endless games climb with time. */
-    get heat() { return this.mode === 'levels' ? 1 - Math.exp(-(this.level - 1) / 22) : 1 - Math.exp(-this.time / (this.def.ramp || 55)); }
+    get heat() { return this.mode === 'levels' ? (1 - Math.exp(-(this.level - 1) / 22)) * (1 - this.ease) : 1 - Math.exp(-this.time / (this.def.ramp || 55)); }
     /* A tuning number from the concept: [start, end] slides with difficulty, a plain number stays put. */
     tune(name, fallback) { const v = this.spec.tuning[name] ?? fallback; return Array.isArray(v) ? lerp(v[0], v[1], this.heat) : v; }
     add(n, x, y, label) { if (this.over) return; this.score += n; if (x !== undefined) this.fx.float(x, y, label || '+' + Math.round(n), { size: 18 + Math.min(16, n / 8) }); }
@@ -1530,7 +1533,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       this.spec = GF.complete(raw); this.o = o; this.host = o.host || doc.body; this.def = GF.games[this.spec.mechanic];
       if (!this.def) throw new Error(`There is no game module called "${this.spec.mechanic}"`);
       this.pf = new GF.Platform(this.spec); this.calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches; this.auto = !!o.auto;
-      this.fx = new GF.FX(this.calm); this.clock = new GF.Clock(); this.t = 0; this.view = 'home'; this.layers = []; this.log = []; this.wipe = null; this.speed = { wait: 1.2, n: 0, sum: 0, slow: 0, cut: 1, was: 0, done: false };
+      this.fx = new GF.FX(this.calm); this.clock = new GF.Clock(); this.t = 0; this.view = 'home'; this.layers = []; this.log = []; this.wipe = null; this.speed = { wait: 1.2, n: 0, sum: 0, slow: 0, cut: 1, was: 0, done: false }; if (this.pf.mode === 'native' && this.pf.os === 'android') Object.assign(this.speed, { light: true, cut: 0.5, wait: 0.1 });
       this.sound = new GF.Sound({ ...this.spec.sound, seed: hash(this.spec.id) });
     }
 
@@ -1639,11 +1642,14 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       this.advance(dt); this.paint(); this.pace(gap);
     }
     /* On a slow phone, draw fewer pixels until the game runs smoothly. When that does not help, because a battery saver slows
-       the whole screen, go back to the sharp picture and leave it alone. */
+       the whole screen, go back to the sharp picture and leave it alone.
+       The Android app starts with the light picture and sharpens it as soon as the phone keeps up. There, drawing too much at
+       the start can hold up the whole app until Android says that it is not responding. */
     pace(gap) {
       const q = this.speed; if (q.done || gap > 0.6) return; // a longer gap means that the game was in the background
-      if ((q.wait -= gap) > 0) return; q.sum += gap; if (++q.n < 10 || q.sum < 1) return;
+      if ((q.wait -= gap) > 0) return; q.sum += gap; if (++q.n < 10 || q.sum < (q.light ? 0.3 : 1)) return;
       const mean = q.sum / q.n; q.n = q.sum = 0;
+      if (q.light) { if (mean < 0.05) { q.light = false; q.cut = 1; q.wait = 1.2; this.resize(); } return; }
       if (q.was) { if (mean > q.was * 0.88) { q.cut = q.back; q.done = true; return this.resize(); } q.was = 0; }
       q.slow = mean > 0.05 ? 2 : mean > 0.024 ? q.slow + 1 : 0; // one slow second can be the start-up
       if (q.slow > 1 && this.dpr > 1.2) { q.was = mean; q.back = q.cut; q.cut *= mean > 0.05 ? 0.5 : 0.72; q.wait = 0.3; this.resize(); }
@@ -1739,7 +1745,7 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
     play(o = {}) {
       this.closeAll(); this.paused = false; this.demo = null; this.show('play'); const s = this.meta.s, m = this.meta, ch = o.today || o.visit ? null : this.challenge; this.lastPlay = { ...(o.today ? { today: true } : {}), ...(o.visit ? { visit: true, level: o.level } : {}) };
       this.ui.boosts.innerHTML = this.spec.boosters.map(b => `<button class="boost" data-do="boost" data-id="${esc(b.id)}" aria-label="${esc(b.name)}: ${esc(b.desc || '')}">${icon(b.icon || b.id)}<b></b></button>`).join(''); this.boostCounts(); this.measure();
-      const how = o.today ? { day: m.todayKey(), level: m.todayLevel(), best: m.today().best, keep: this.def.dayKeep ? this.def.dayKeep() : {} } : { ...(o.level ? { level: o.level, visit: !!o.visit } : {}), ...(o.seed !== undefined ? { seed: o.seed } : ch ? { seed: ch.seed } : {}) };
+      const how = o.today ? { day: m.todayKey(), level: m.todayLevel(), best: m.today().best, keep: this.def.dayKeep ? this.def.dayKeep() : {} } : { ...(o.level ? { level: o.level, visit: !!o.visit } : m.mercy()), ...(o.seed !== undefined ? { seed: o.seed } : ch ? { seed: ch.seed } : {}) };
       const r = this.makeRound({ ...how, onEnd: res => this.ended(r, res) });
       this.round = r; this.toneAt = 0.1; if (!this.calm) this.wipe = { p: 0, color: this.spec.look.palette.accent };
       const help = this.spec.howto || this.def.howto, fresh = s.rounds < 3 && help && !this.auto; this.ui.tip.hidden = !(fresh || ch); this.ui.tip.style.opacity = 1; this.ui.tip.textContent = ch ? `Beat ${num(ch.score)} points` : help; this.shown = {}; this.hud();
@@ -1786,12 +1792,16 @@ html,body{margin:0;height:100%;background:#f8e4df;overflow:hidden;overscroll-beh
       return new Promise(done => this.open({ mid: true, title: this.def.reviveTitle || 'So close', html: () => `<p class="center">${esc(this.def.reviveText || 'Carry on from where you were?')}</p><div class="stack">${ad ? `<button class="btn wide" data-do="ad">${icon(m.s.freeRewards ? 'play' : 'video')}${m.s.freeRewards ? 'Carry on' : 'Watch an ad'}</button>` : ''}<button class="btn ${ad ? 'soft' : ''} wide" data-do="gems">${this.cost(cost)}</button>${show ? `<button class="btn soft wide pack-deal" data-do="pack"><span>${esc(pack.name)}<small class="got">Carry on, plus ${this.bits(pack.gives)}</small></span><span>${this.pf.price(pack)}</span></button>` : ''}<button class="btn soft wide" data-do="no">Finish the round</button></div>`,
         on: { ad: async (d, L) => { if (await this.watch('continue')) L.close(true); }, gems: (d, L) => { if (m.pay(cost, 'continue')) { this.save(); L.close(true); } else this.shop(); }, pack: async (d, L) => { if (await this.buy(pack, true)) L.close(true); }, no: (d, L) => L.close(false) }, onClose: v => done(!!v) }));
     }
+    mercyNote() {
+      const n = this.meta.s.tries, now = this.meta.mercy(n), was = this.meta.mercy(n - 1), what = [now.retry !== was.retry && 'has a new setup', now.ease > was.ease && 'is a little easier'].filter(Boolean);
+      return what.length ? `Your next try ${what.join(' and ')}.` : '';
+    }
     results(res, got) {
       const levels = res.mode === 'levels', won = res.won, m = this.meta, today = res.day ? m.s.today : null, name = this.spec.challenge.name, record = got.best && m.s.rounds > 1; let doubled = false;
       const title = today ? (levels ? (won ? `${name} done` : 'Not this time') : name) : levels ? (won ? `Level ${res.level} cleared` : 'Not this time') : record ? 'New best score' : 'Nice round';
       if (record && !levels && m.s.rounds > 2) this.fx.confetti(360, this.H, this.skin.pieces || this.spec.look.palette.pieces);
       const can = () => !doubled && got.coins > 0 && this.spec.ads.rewarded.includes('double') && this.canWatch(), pass = this.spec.pass, coins = () => got.coins * (doubled ? 2 : 1) + (got.extra ? got.extra.coins : 0);
-      const next = levels && won && !today && !res.visit ? 'Next level' : today && today.done && won ? 'Again' : levels && !won ? 'Try again' : 'Play again', note = today ? (today.done ? `${today.run > 1 ? some(today.run, 'day') + ' in a row. ' : ''}A new one starts at midnight.` : 'You can try it as often as you like today.') : levels ? '' : `Best ${num(m.s.best)}`;
+      const next = levels && won && !today && !res.visit ? 'Next level' : today && today.done && won ? 'Again' : levels && !won ? 'Try again' : 'Play again', note = today ? (today.done ? `${today.run > 1 ? some(today.run, 'day') + ' in a row. ' : ''}A new one starts at midnight.` : 'You can try it as often as you like today.') : levels ? (won || res.visit ? '' : this.mercyNote()) : `Best ${num(m.s.best)}`;
       const L = this.open({ mid: true, closable: false, title, html: () => `<div class="stars" role="img" aria-label="${res.stars} out of 3 stars">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= res.stars ? 'on' : ''}" style="animation-delay:${i * 0.14}s">${icon('star').replace(/<\/?svg[^>]*>/g, '')}</svg>`).join('')}</div>
         ${levels ? '' : `<p class="center total" data-total>${num(res.score)}</p>`}${res.why ? `<p class="center">${esc(res.why)}</p>` : ''}${note ? `<p class="center muted">${note}</p>` : ''}
         <div class="got center">${this.bits({ coins: coins() })}</div>
